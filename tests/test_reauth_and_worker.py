@@ -245,3 +245,92 @@ async def test_setup_fails_clearly_for_disallowed_archive_dir(tmp_path: Path) ->
     with pytest.raises(ConfigEntryError) as err:
         await init.async_setup_entry(hass, entry)
     assert err.value.translation_key == "invalid_archive_dir"
+
+
+def _user_flow(validate_result=None):
+    cf = _load_pkg_module("config_flow")
+    flow = cf.KidsnoteKitConfigFlow()
+    flow.hass = MagicMock()
+    calls = []
+
+    async def executor(func, *args):
+        calls.append((func.__name__, args))
+        if func.__name__ == "_validate_credentials_sync":
+            return validate_result
+        if func.__name__ == "resolve_archive_dir":
+            return Path("/nonexistent-kidsnote-archive")
+        return func(*args)
+
+    flow.hass.async_add_executor_job = executor
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    flow.async_create_entry = MagicMock(side_effect=lambda **kw: {"type": "create_entry", **kw})
+    flow.async_show_form = MagicMock(side_effect=lambda **kw: {"type": "form", **kw})
+    return flow, calls
+
+
+@pytest.mark.asyncio
+async def test_first_setup_shows_only_id_and_password() -> None:
+    pytest.importorskip("homeassistant")
+    from homeassistant.data_entry_flow import section
+
+    const = _load_pkg_module("const")
+    flow, _ = _user_flow()
+    res = await flow.async_step_user(None)
+    top = {str(k): v for k, v in res["data_schema"].schema.items()}
+    assert set(top) == {const.CONF_USERNAME, const.CONF_PASSWORD, "advanced"}
+    adv = top["advanced"]
+    assert isinstance(adv, section) and adv.options["collapsed"] is True
+    assert {str(k) for k in adv.schema.schema} == {
+        const.CONF_SESSION_COOKIE, const.CONF_ARCHIVE_DIR,
+    }
+
+
+@pytest.mark.asyncio
+async def test_first_setup_with_id_and_password_uses_defaults() -> None:
+    pytest.importorskip("homeassistant")
+    const = _load_pkg_module("const")
+    flow, calls = _user_flow(validate_result=None)
+    res = await flow.async_step_user(
+        {const.CONF_USERNAME: " parent ", const.CONF_PASSWORD: "pw", "advanced": {}}
+    )
+    assert res["type"] == "create_entry"
+    data = res["data"]
+    assert data[const.CONF_USERNAME] == "parent"
+    assert data[const.CONF_INTERVAL_HOURS] == const.DEFAULT_INTERVAL_HOURS
+    assert data[const.CONF_CHILD_IDS] == ""
+    assert data[const.CONF_INCLUDE_ALBUMS] is True and data[const.CONF_NOTIFY_EVENT] is True
+    assert ("_validate_credentials_sync", ("parent", "pw", "")) in calls
+
+
+@pytest.mark.asyncio
+async def test_first_setup_reads_cookie_from_advanced_section() -> None:
+    pytest.importorskip("homeassistant")
+    const = _load_pkg_module("const")
+    cookie = "a" * 32
+    flow, calls = _user_flow(validate_result=None)
+    res = await flow.async_step_user(
+        {"advanced": {const.CONF_SESSION_COOKIE: f"sessionid={cookie}; path=/"}}
+    )
+    assert res["type"] == "create_entry"
+    assert res["data"][const.CONF_SESSION_COOKIE] == cookie
+
+
+@pytest.mark.asyncio
+async def test_first_setup_explains_missing_or_bad_input() -> None:
+    pytest.importorskip("homeassistant")
+    const = _load_pkg_module("const")
+
+    flow, calls = _user_flow()
+    res = await flow.async_step_user({const.CONF_USERNAME: "parent", "advanced": {}})
+    assert res["errors"] == {"base": "missing_password"}
+    assert not any(name == "_validate_credentials_sync" for name, _ in calls)
+
+    flow, calls = _user_flow()
+    res = await flow.async_step_user({"advanced": {const.CONF_SESSION_COOKIE: "not a cookie!"}})
+    assert res["errors"] == {"base": "invalid_session_cookie"}
+    assert not any(name == "_validate_credentials_sync" for name, _ in calls)
+
+    flow, _ = _user_flow()
+    res = await flow.async_step_user({"advanced": {}})
+    assert res["errors"] == {"base": "missing_credentials"}

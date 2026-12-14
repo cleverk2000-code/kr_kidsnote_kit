@@ -3,25 +3,28 @@
     "step": {
       "user": {
         "title": "KR Kidsnote Kit",
-        "description": "키즈노트 계정(아이디·비밀번호 또는 session_cookie)을 입력하세요. 기존 로컬 백업 폴더 경로만 입력해 오프라인 뷰어로 사용할 수도 있습니다.",
+        "description": "키즈노트 앱에서 쓰는 아이디와 비밀번호만 입력하면 끝입니다. 백업은 기본값(24시간마다, 모든 아이, 모든 항목)으로 시작하며, 설치 후 통합구성요소 페이지의 '구성' 버튼에서 언제든 바꿀 수 있습니다.",
         "data": {
-          "username": "키즈노트 아이디 (세션 쿠키 사용 시 생략 가능)",
-          "password": "비밀번호",
-          "session_cookie": "세션 쿠키 (2단계 인증 계정용)",
-          "interval_hours": "동기화 주기 (시간, 최소 6시간)",
-          "child_ids": "백업할 아이 ID (쉼표 구분, 비우면 전체)",
-          "archive_dir": "보관함 저장 경로 (선택, 비우면 기본 내부 경로)",
-          "include_albums": "앨범 백업",
-          "include_notices": "공지사항 백업",
-          "include_menus": "식단표 백업",
-          "include_schedules": "일정표 백업",
-          "include_medications": "투약의뢰서 백업",
-          "include_return_homes": "귀가동의서 백업",
-          "include_temperatures": "체온기록 백업",
-          "notify_event": "새 기록 저장 시 Home Assistant 이벤트 발생"
+          "username": "키즈노트 아이디",
+          "password": "비밀번호"
         },
         "data_description": {
-          "archive_dir": "비워 두면 사진이 설정 폴더(.storage)에 저장되어 Home Assistant 백업 용량이 커집니다. 앨범이 많다면 /media 아래 폴더를 지정하세요."
+          "username": "키즈노트 앱·웹사이트에 로그인할 때 쓰는 아이디입니다. (예: hong123) 2단계 인증을 쓰는 계정이면 비워 두고 아래 '고급 설정'에 세션 쿠키를 입력하세요.",
+          "password": "키즈노트 비밀번호입니다. Home Assistant 안에만 저장되고 www.kidsnote.com 로그인에만 사용됩니다."
+        },
+        "sections": {
+          "advanced": {
+            "name": "고급 설정 (2단계 인증 계정 · 저장 위치)",
+            "description": "대부분은 그대로 두면 됩니다.",
+            "data": {
+              "session_cookie": "세션 쿠키 (sessionid)",
+              "archive_dir": "보관함 저장 경로"
+            },
+            "data_description": {
+              "session_cookie": "2단계 인증을 켠 계정만 필요합니다. PC 브라우저로 www.kidsnote.com에 로그인 → F12(개발자 도구) → Application(애플리케이션) 탭 → Cookies → www.kidsnote.com → 'sessionid' 행의 Value(긴 영문·숫자) 값을 복사해 붙여 넣으세요. 'sessionid=...' 형태로 붙여 넣어도 됩니다. 쿠키를 넣으면 아이디·비밀번호는 비워도 됩니다.",
+              "archive_dir": "비워 두면 /config/.storage/kr_kidsnote_kit/archive에 저장됩니다(사진이 Home Assistant 백업에 포함되어 백업 용량이 커집니다). 사진이 많다면 /media 아래 폴더를 권장합니다. 예: /media/kidsnote. /config, /media, /share 아래 폴더만 쓸 수 있습니다. 이미 백업해 둔 폴더를 지정하면 키즈노트 로그인 없이 보관함 보기 전용으로도 쓸 수 있습니다."
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -31,6 +34,11 @@
           "username": "키즈노트 아이디",
           "password": "비밀번호",
           "session_cookie": "세션 쿠키"
+        },
+        "data_description": {
+          "username": "키즈노트 로그인 아이디입니다. (예: hong123)",
+          "password": "현재 키즈노트 비밀번호입니다. 앱에서 비밀번호를 바꿨다면 새 비밀번호를 입력하세요.",
+          "session_cookie": "2단계 인증을 켠 계정만 필요합니다. PC 브라우저로 www.kidsnote.com에 로그인 → F12(개발자 도구) → Application(애플리케이션) 탭 → Cookies → www.kidsnote.com → 'sessionid' 행의 Value(긴 영문·숫자) 값을 복사해 붙여 넣으세요. 'sessionid=...' 형태로 붙여 넣어도 됩니다. 쿠키를 넣으면 아이디·비밀번호는 비워도 됩니다."
         }
       }
     },
@@ -39,9 +47,10 @@
       "2fa_enabled": "2단계 인증이 켜진 계정입니다. 브라우저에서 로그인한 뒤 session_cookie를 입력해 주세요.",
       "rate_limited": "키즈노트 서버 보호 대기 중입니다. 잠시 후 다시 시도해 주세요.",
       "cannot_connect": "키즈노트 서버에 연결할 수 없습니다.",
-      "missing_credentials": "아이디·비밀번호, session_cookie, 또는 기존 보관함 경로 중 하나를 입력해 주세요.",
-      "invalid_child_ids": "아이 ID는 양의 정수를 쉼표로 구분해 입력해 주세요.",
-      "invalid_archive_dir": "보관함 경로는 Home Assistant 설정 폴더, /media, 또는 /share 하위여야 합니다."
+      "missing_credentials": "키즈노트 아이디와 비밀번호를 입력해 주세요. (2단계 인증 계정은 '고급 설정'의 세션 쿠키, 보기 전용은 기존 보관함 경로)",
+      "invalid_archive_dir": "보관함 경로는 Home Assistant 설정 폴더, /media, 또는 /share 하위여야 합니다.",
+      "missing_password": "아이디에 맞는 비밀번호를 입력해 주세요.",
+      "invalid_session_cookie": "세션 쿠키 형식이 아닙니다. 'sessionid' 쿠키의 Value 값만 복사해 넣어 주세요. ('sessionid=...' 형태도 가능)"
     },
     "abort": {
       "already_configured": "KR Kidsnote Kit이 이미 구성되어 있습니다.",
@@ -52,7 +61,7 @@
     "step": {
       "init": {
         "title": "KR Kidsnote Kit 옵션",
-        "description": "비밀번호와 세션 쿠키를 비워 두면 기존에 저장된 인증 정보가 유지됩니다.",
+        "description": "백업 방식을 바꿉니다. 알림장은 항상 백업됩니다. 비밀번호와 세션 쿠키를 비워 두면 기존에 저장된 값이 그대로 유지됩니다.",
         "data": {
           "username": "키즈노트 아이디",
           "password": "새 비밀번호 (비우면 기존 값 유지)",
@@ -70,7 +79,20 @@
           "notify_event": "새 기록 저장 시 Home Assistant 이벤트 발생"
         },
         "data_description": {
-          "archive_dir": "비워 두면 사진이 설정 폴더(.storage)에 저장되어 Home Assistant 백업 용량이 커집니다. 앨범이 많다면 /media 아래 폴더를 지정하세요."
+          "username": "키즈노트 로그인 아이디입니다. (예: hong123)",
+          "password": "키즈노트 비밀번호를 바꿨을 때만 입력하세요. 비워 두면 기존 비밀번호를 그대로 씁니다.",
+          "session_cookie": "비워 두면 기존 값을 유지합니다. 2단계 인증을 켠 계정만 필요합니다. PC 브라우저로 www.kidsnote.com에 로그인 → F12(개발자 도구) → Application(애플리케이션) 탭 → Cookies → www.kidsnote.com → 'sessionid' 행의 Value(긴 영문·숫자) 값을 복사해 붙여 넣으세요. 'sessionid=...' 형태로 붙여 넣어도 됩니다. 쿠키를 넣으면 아이디·비밀번호는 비워도 됩니다.",
+          "interval_hours": "키즈노트에서 새 기록을 가져오는 간격입니다. 기본 24시간, 최소 6시간, 최대 168시간(7일). 키즈노트 서버 부담을 줄이기 위해 6시간보다 짧게 할 수 없습니다. 예: 12",
+          "child_ids": "형제·자매 중 일부만 백업할 때만 입력하세요. 비워 두면 계정에 연결된 모든 아이를 백업합니다. 아이 ID는 첫 백업 후 보관함 폴더의 children 폴더 안에 있는 숫자 폴더 이름입니다. 예: 1234567 (두 명이면 1234567, 2345678)",
+          "archive_dir": "비워 두면 /config/.storage/kr_kidsnote_kit/archive에 저장됩니다(사진이 Home Assistant 백업에 포함되어 백업 용량이 커집니다). 사진이 많다면 /media 아래 폴더를 권장합니다. 예: /media/kidsnote. /config, /media, /share 아래 폴더만 쓸 수 있습니다. 이미 백업해 둔 폴더를 지정하면 키즈노트 로그인 없이 보관함 보기 전용으로도 쓸 수 있습니다.",
+          "include_albums": "선생님이 올린 앨범 사진·동영상을 저장합니다. 용량을 가장 많이 차지합니다.",
+          "include_notices": "원 공지사항과 첨부파일을 저장합니다.",
+          "include_menus": "원에서 올린 식단표를 저장합니다.",
+          "include_schedules": "원 일정표를 저장합니다.",
+          "include_medications": "원에 보낸 투약의뢰서를 저장합니다.",
+          "include_return_homes": "귀가동의서를 저장합니다.",
+          "include_temperatures": "원에서 기록한 체온을 저장합니다.",
+          "notify_event": "새 기록이 저장되면 kr_kidsnote_kit_backup_completed 이벤트를 발생시킵니다. 휴대폰 알림 같은 자동화에 쓸 수 있습니다."
         }
       }
     },

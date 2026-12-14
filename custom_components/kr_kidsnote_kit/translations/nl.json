@@ -3,25 +3,28 @@
     "step": {
       "user": {
         "title": "KR Kidsnote Kit",
-        "description": "Configure your Kidsnote account (ID/password or session_cookie). You can also specify an existing local archive folder for offline viewing.",
+        "description": "Vul alleen de ID en het wachtwoord van de Kidsnote-app in en je bent klaar. Back-ups starten met de standaardwaarden: elke 24 uur, alle kinderen, alle onderdelen. Je kunt dit altijd wijzigen met de knop Configureren op de integratiepagina.",
         "data": {
-          "username": "Kidsnote ID (optional if session cookie is set)",
-          "password": "Password",
-          "session_cookie": "Session Cookie (for 2FA accounts)",
-          "interval_hours": "Sync interval (hours, min 6h)",
-          "child_ids": "Child IDs to back up (comma-separated, blank for all)",
-          "archive_dir": "Archive directory path (optional, blank for default)",
-          "include_albums": "Back up albums",
-          "include_notices": "Back up notices",
-          "include_menus": "Back up menus",
-          "include_schedules": "Back up schedules",
-          "include_medications": "Back up medication requests",
-          "include_return_homes": "Back up return-home consents",
-          "include_temperatures": "Back up temperature logs",
-          "notify_event": "Fire Home Assistant event on new records"
+          "username": "Kidsnote-ID",
+          "password": "Wachtwoord"
         },
         "data_description": {
-          "archive_dir": "Leeg laten slaat foto's op in de configuratiemap (.storage), waardoor Home Assistant-back-ups groter worden. Gebruik voor grote albums een map onder /media."
+          "username": "De ID waarmee je inlogt in de Kidsnote-app of op de website (bijv. hong123). Gebruikt je account verificatie in twee stappen, laat dit dan leeg en vul een sessiecookie in onder Geavanceerde instellingen.",
+          "password": "Je Kidsnote-wachtwoord. Het wordt alleen in Home Assistant opgeslagen en alleen naar www.kidsnote.com gestuurd om in te loggen."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Geavanceerde instellingen (verificatie in twee stappen, opslagmap)",
+            "description": "Meestal hoef je hier niets te wijzigen.",
+            "data": {
+              "session_cookie": "Sessiecookie (sessionid)",
+              "archive_dir": "Archiefmap"
+            },
+            "data_description": {
+              "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
+              "archive_dir": "Leeg slaat op in /config/.storage/kr_kidsnote_kit/archive (foto's komen dan in de Home Assistant-back-ups en maken die groter). Bij veel foto's is een map onder /media beter, bijv. /media/kidsnote. Alleen mappen onder /config, /media of /share zijn toegestaan. Met een bestaande archiefmap kun je die ook zonder Kidsnote-login bekijken."
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -31,6 +34,11 @@
           "username": "Kidsnote ID",
           "password": "Password",
           "session_cookie": "Session Cookie"
+        },
+        "data_description": {
+          "username": "Je Kidsnote-inlog-ID (bijv. hong123).",
+          "password": "Je huidige Kidsnote-wachtwoord. Heb je het in de app gewijzigd, vul dan het nieuwe in.",
+          "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven."
         }
       }
     },
@@ -39,9 +47,10 @@
       "2fa_enabled": "Two-step verification is enabled. Sign in via browser and provide session_cookie.",
       "rate_limited": "Kidsnote rate limit active. Please try again later.",
       "cannot_connect": "Could not connect to Kidsnote.",
-      "missing_credentials": "Enter a Kidsnote ID and password, a session_cookie, or an existing archive folder.",
-      "invalid_child_ids": "Child IDs must be positive integers separated by commas.",
-      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share."
+      "missing_credentials": "Vul je Kidsnote-ID en wachtwoord in. (Accounts met verificatie in twee stappen: sessiecookie onder Geavanceerde instellingen. Alleen bekijken: een bestaande archiefmap.)",
+      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share.",
+      "missing_password": "Vul het wachtwoord voor deze Kidsnote-ID in.",
+      "invalid_session_cookie": "Dit is geen sessionid-cookiewaarde. Kopieer alleen de Value van de cookie 'sessionid' (of 'sessionid=...')."
     },
     "abort": {
       "already_configured": "KR Kidsnote Kit is already configured.",
@@ -52,7 +61,7 @@
     "step": {
       "init": {
         "title": "KR Kidsnote Kit Options",
-        "description": "Leave password and session cookie blank to keep existing stored credentials.",
+        "description": "Wijzig hoe back-ups werken. Dagrapporten worden altijd opgeslagen. Laat wachtwoord en sessiecookie leeg om de opgeslagen waarden te houden.",
         "data": {
           "username": "Kidsnote ID",
           "password": "New Password (leave blank to keep current)",
@@ -70,7 +79,20 @@
           "notify_event": "Fire Home Assistant event on new records"
         },
         "data_description": {
-          "archive_dir": "Leeg laten slaat foto's op in de configuratiemap (.storage), waardoor Home Assistant-back-ups groter worden. Gebruik voor grote albums een map onder /media."
+          "username": "Je Kidsnote-inlog-ID (bijv. hong123).",
+          "password": "Alleen invullen als je je Kidsnote-wachtwoord hebt gewijzigd. Leeg houdt het huidige.",
+          "session_cookie": "Leeg houdt de huidige waarde. Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
+          "interval_hours": "Hoe vaak nieuwe items van Kidsnote worden opgehaald. Standaard 24, minimaal 6, maximaal 168 (een week). Korter dan 6 uur kan niet, om de Kidsnote-servers te ontzien. Bijv. 12",
+          "child_ids": "Alleen invullen om een deel van je kinderen op te slaan. Leeg slaat alle kinderen van het account op. De ID van een kind is de naam van de cijfermap in de map 'children' van het archief, na de eerste back-up. Bijv. 1234567, of 1234567, 2345678 voor twee kinderen.",
+          "archive_dir": "Leeg slaat op in /config/.storage/kr_kidsnote_kit/archive (foto's komen dan in de Home Assistant-back-ups en maken die groter). Bij veel foto's is een map onder /media beter, bijv. /media/kidsnote. Alleen mappen onder /config, /media of /share zijn toegestaan. Met een bestaande archiefmap kun je die ook zonder Kidsnote-login bekijken.",
+          "include_albums": "Foto's en video's die leidsters in albums plaatsen. Neemt de meeste ruimte in.",
+          "include_notices": "Mededelingen van het kinderdagverblijf met bijlagen.",
+          "include_menus": "Menu's van het kinderdagverblijf.",
+          "include_schedules": "Activiteitenrooster van het kinderdagverblijf.",
+          "include_medications": "Medicatieverzoeken die je naar het kinderdagverblijf stuurde.",
+          "include_return_homes": "Toestemmingen voor ophalen.",
+          "include_temperatures": "Lichaamstemperaturen gemeten door het kinderdagverblijf.",
+          "notify_event": "Vuurt het event kr_kidsnote_kit_backup_completed af als er nieuwe items zijn opgeslagen, voor automatiseringen zoals een melding op je telefoon."
         }
       }
     },

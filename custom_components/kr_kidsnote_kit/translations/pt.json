@@ -3,25 +3,28 @@
     "step": {
       "user": {
         "title": "KR Kidsnote Kit",
-        "description": "Configure your Kidsnote account (ID/password or session_cookie). You can also specify an existing local archive folder for offline viewing.",
+        "description": "Basta inserir o ID e a senha que você usa no app Kidsnote. Os backups começam com os valores padrão: a cada 24 horas, todas as crianças, todos os conteúdos. Você pode mudar isso a qualquer momento no botão Configurar da página da integração.",
         "data": {
-          "username": "Kidsnote ID (optional if session cookie is set)",
-          "password": "Password",
-          "session_cookie": "Session Cookie (for 2FA accounts)",
-          "interval_hours": "Sync interval (hours, min 6h)",
-          "child_ids": "Child IDs to back up (comma-separated, blank for all)",
-          "archive_dir": "Archive directory path (optional, blank for default)",
-          "include_albums": "Back up albums",
-          "include_notices": "Back up notices",
-          "include_menus": "Back up menus",
-          "include_schedules": "Back up schedules",
-          "include_medications": "Back up medication requests",
-          "include_return_homes": "Back up return-home consents",
-          "include_temperatures": "Back up temperature logs",
-          "notify_event": "Fire Home Assistant event on new records"
+          "username": "ID do Kidsnote",
+          "password": "Senha"
         },
         "data_description": {
-          "archive_dir": "Em branco, as fotos ficam na pasta de configuração (.storage), o que aumenta os backups do Home Assistant. Para álbuns grandes, use uma pasta em /media."
+          "username": "O ID usado para entrar no app ou no site do Kidsnote (ex.: hong123). Se a conta usa verificação em duas etapas, deixe em branco e informe um cookie de sessão em Configurações avançadas.",
+          "password": "Sua senha do Kidsnote. Fica salva apenas no Home Assistant e só é enviada para www.kidsnote.com para entrar."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Configurações avançadas (verificação em duas etapas, pasta de armazenamento)",
+            "description": "Na maioria dos casos, não é preciso mudar nada.",
+            "data": {
+              "session_cookie": "Cookie de sessão (sessionid)",
+              "archive_dir": "Pasta do arquivo"
+            },
+            "data_description": {
+              "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
+              "archive_dir": "Em branco, salva em /config/.storage/kr_kidsnote_kit/archive (as fotos entram nos backups do Home Assistant e os deixam maiores). Com muitas fotos, prefira uma pasta em /media, ex.: /media/kidsnote. Só são permitidas pastas dentro de /config, /media ou /share. Indicando uma pasta de arquivo existente, você pode vê-la sem entrar no Kidsnote."
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -31,6 +34,11 @@
           "username": "Kidsnote ID",
           "password": "Password",
           "session_cookie": "Session Cookie"
+        },
+        "data_description": {
+          "username": "Seu ID de acesso do Kidsnote (ex.: hong123).",
+          "password": "Sua senha atual do Kidsnote. Se você a mudou no app, informe a nova.",
+          "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco."
         }
       }
     },
@@ -39,9 +47,10 @@
       "2fa_enabled": "Two-step verification is enabled. Sign in via browser and provide session_cookie.",
       "rate_limited": "Kidsnote rate limit active. Please try again later.",
       "cannot_connect": "Could not connect to Kidsnote.",
-      "missing_credentials": "Enter a Kidsnote ID and password, a session_cookie, or an existing archive folder.",
-      "invalid_child_ids": "Child IDs must be positive integers separated by commas.",
-      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share."
+      "missing_credentials": "Informe seu ID e senha do Kidsnote. (Contas com verificação em duas etapas: cookie de sessão em Configurações avançadas. Só visualizar: uma pasta de arquivo existente.)",
+      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share.",
+      "missing_password": "Informe a senha deste ID do Kidsnote.",
+      "invalid_session_cookie": "Isto não é o valor de um cookie sessionid. Copie apenas o Value do cookie \"sessionid\" (ou \"sessionid=...\")."
     },
     "abort": {
       "already_configured": "KR Kidsnote Kit is already configured.",
@@ -52,7 +61,7 @@
     "step": {
       "init": {
         "title": "KR Kidsnote Kit Options",
-        "description": "Leave password and session cookie blank to keep existing stored credentials.",
+        "description": "Altere como os backups funcionam. As agendas diárias são sempre salvas. Deixe a senha e o cookie de sessão em branco para manter os já salvos.",
         "data": {
           "username": "Kidsnote ID",
           "password": "New Password (leave blank to keep current)",
@@ -70,7 +79,20 @@
           "notify_event": "Fire Home Assistant event on new records"
         },
         "data_description": {
-          "archive_dir": "Em branco, as fotos ficam na pasta de configuração (.storage), o que aumenta os backups do Home Assistant. Para álbuns grandes, use uma pasta em /media."
+          "username": "Seu ID de acesso do Kidsnote (ex.: hong123).",
+          "password": "Preencha só se você mudou a senha do Kidsnote. Em branco mantém a atual.",
+          "session_cookie": "Em branco mantém o valor atual. Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
+          "interval_hours": "Com que frequência novos registros são buscados no Kidsnote. Padrão 24, mínimo 6, máximo 168 (uma semana). Não pode ser menor que 6 horas, para não sobrecarregar os servidores do Kidsnote. Ex.: 12",
+          "child_ids": "Preencha só para salvar apenas alguns dos seus filhos. Em branco salva todas as crianças da conta. O ID de uma criança é o nome da pasta numérica dentro de \"children\" no arquivo, após o primeiro backup. Ex.: 1234567, ou 1234567, 2345678 para duas crianças.",
+          "archive_dir": "Em branco, salva em /config/.storage/kr_kidsnote_kit/archive (as fotos entram nos backups do Home Assistant e os deixam maiores). Com muitas fotos, prefira uma pasta em /media, ex.: /media/kidsnote. Só são permitidas pastas dentro de /config, /media ou /share. Indicando uma pasta de arquivo existente, você pode vê-la sem entrar no Kidsnote.",
+          "include_albums": "Fotos e vídeos que os professores publicam nos álbuns. É o que mais ocupa espaço.",
+          "include_notices": "Avisos da creche e seus anexos.",
+          "include_menus": "Cardápios publicados pela creche.",
+          "include_schedules": "Agenda de atividades da creche.",
+          "include_medications": "Pedidos de medicação que você enviou à creche.",
+          "include_return_homes": "Autorizações de saída.",
+          "include_temperatures": "Temperaturas corporais registradas pela creche.",
+          "notify_event": "Dispara o evento kr_kidsnote_kit_backup_completed quando novos registros são salvos, para automações como uma notificação no celular."
         }
       }
     },

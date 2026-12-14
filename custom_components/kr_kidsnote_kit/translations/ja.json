@@ -3,25 +3,28 @@
     "step": {
       "user": {
         "title": "KR Kidsnote Kit",
-        "description": "Configure your Kidsnote account (ID/password or session_cookie). You can also specify an existing local archive folder for offline viewing.",
+        "description": "キッズノートアプリで使うIDとパスワードを入力するだけで完了です。バックアップは既定値（24時間ごと・すべての子ども・すべての項目）で始まり、設置後に統合ページの「設定」ボタンからいつでも変更できます。",
         "data": {
-          "username": "Kidsnote ID (optional if session cookie is set)",
-          "password": "Password",
-          "session_cookie": "Session Cookie (for 2FA accounts)",
-          "interval_hours": "Sync interval (hours, min 6h)",
-          "child_ids": "Child IDs to back up (comma-separated, blank for all)",
-          "archive_dir": "Archive directory path (optional, blank for default)",
-          "include_albums": "Back up albums",
-          "include_notices": "Back up notices",
-          "include_menus": "Back up menus",
-          "include_schedules": "Back up schedules",
-          "include_medications": "Back up medication requests",
-          "include_return_homes": "Back up return-home consents",
-          "include_temperatures": "Back up temperature logs",
-          "notify_event": "Fire Home Assistant event on new records"
+          "username": "キッズノートID",
+          "password": "パスワード"
         },
         "data_description": {
-          "archive_dir": "空欄の場合、写真は設定フォルダ（.storage）に保存され、Home Assistantのバックアップが大きくなります。アルバムが多い場合は /media 以下のフォルダを指定してください。"
+          "username": "キッズノートのアプリやWebサイトにログインするときのIDです（例: hong123）。2段階認証を使うアカウントは空欄のままにし、下の「詳細設定」にセッションCookieを入力してください。",
+          "password": "キッズノートのパスワードです。Home Assistant内にのみ保存され、www.kidsnote.com へのログインにのみ使われます。"
+        },
+        "sections": {
+          "advanced": {
+            "name": "詳細設定（2段階認証アカウント・保存先）",
+            "description": "ほとんどの場合、変更は不要です。",
+            "data": {
+              "session_cookie": "セッションCookie (sessionid)",
+              "archive_dir": "保存フォルダー"
+            },
+            "data_description": {
+              "session_cookie": "2段階認証を有効にしたアカウントのみ必要です。PCのブラウザで www.kidsnote.com にログイン → F12（開発者ツール）→ Application タブ → Cookies → www.kidsnote.com → 「sessionid」行の Value（長い英数字）をコピーして貼り付けてください。「sessionid=...」の形でも構いません。Cookieを入力した場合、IDとパスワードは空欄で構いません。",
+              "archive_dir": "空欄の場合は /config/.storage/kr_kidsnote_kit/archive に保存されます（写真がHome Assistantのバックアップに含まれ、容量が大きくなります）。写真が多い場合は /media 以下のフォルダーをおすすめします。例: /media/kidsnote。/config、/media、/share 以下のフォルダーのみ指定できます。既存の保存フォルダーを指定すると、ログインなしで閲覧専用として使えます。"
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -31,6 +34,11 @@
           "username": "Kidsnote ID",
           "password": "Password",
           "session_cookie": "Session Cookie"
+        },
+        "data_description": {
+          "username": "キッズノートのログインIDです（例: hong123）。",
+          "password": "現在のキッズノートのパスワードです。アプリで変更した場合は新しいパスワードを入力してください。",
+          "session_cookie": "2段階認証を有効にしたアカウントのみ必要です。PCのブラウザで www.kidsnote.com にログイン → F12（開発者ツール）→ Application タブ → Cookies → www.kidsnote.com → 「sessionid」行の Value（長い英数字）をコピーして貼り付けてください。「sessionid=...」の形でも構いません。Cookieを入力した場合、IDとパスワードは空欄で構いません。"
         }
       }
     },
@@ -39,9 +47,10 @@
       "2fa_enabled": "Two-step verification is enabled. Sign in via browser and provide session_cookie.",
       "rate_limited": "Kidsnote rate limit active. Please try again later.",
       "cannot_connect": "Could not connect to Kidsnote.",
-      "missing_credentials": "Enter a Kidsnote ID and password, a session_cookie, or an existing archive folder.",
-      "invalid_child_ids": "Child IDs must be positive integers separated by commas.",
-      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share."
+      "missing_credentials": "キッズノートのIDとパスワードを入力してください。（2段階認証アカウントは「詳細設定」のセッションCookie、閲覧専用は既存の保存フォルダー）",
+      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share.",
+      "missing_password": "このIDのパスワードを入力してください。",
+      "invalid_session_cookie": "sessionid Cookieの値ではありません。「sessionid」Cookieの Value だけをコピーしてください（「sessionid=...」でも可）。"
     },
     "abort": {
       "already_configured": "KR Kidsnote Kit is already configured.",
@@ -52,7 +61,7 @@
     "step": {
       "init": {
         "title": "KR Kidsnote Kit Options",
-        "description": "Leave password and session cookie blank to keep existing stored credentials.",
+        "description": "バックアップの方法を変更します。連絡帳は常にバックアップされます。パスワードとセッションCookieを空欄にすると、保存済みの値がそのまま使われます。",
         "data": {
           "username": "Kidsnote ID",
           "password": "New Password (leave blank to keep current)",
@@ -70,7 +79,20 @@
           "notify_event": "Fire Home Assistant event on new records"
         },
         "data_description": {
-          "archive_dir": "空欄の場合、写真は設定フォルダ（.storage）に保存され、Home Assistantのバックアップが大きくなります。アルバムが多い場合は /media 以下のフォルダを指定してください。"
+          "username": "キッズノートのログインIDです（例: hong123）。",
+          "password": "キッズノートのパスワードを変更したときだけ入力してください。空欄なら現在のパスワードを使います。",
+          "session_cookie": "空欄なら現在の値を保持します。2段階認証を有効にしたアカウントのみ必要です。PCのブラウザで www.kidsnote.com にログイン → F12（開発者ツール）→ Application タブ → Cookies → www.kidsnote.com → 「sessionid」行の Value（長い英数字）をコピーして貼り付けてください。「sessionid=...」の形でも構いません。Cookieを入力した場合、IDとパスワードは空欄で構いません。",
+          "interval_hours": "キッズノートから新しい記録を取得する間隔です。既定24時間、最小6時間、最大168時間（7日）。キッズノートのサーバー負荷を抑えるため、6時間より短くはできません。例: 12",
+          "child_ids": "きょうだいの一部だけをバックアップする場合のみ入力してください。空欄ならアカウントのすべての子どもをバックアップします。子どものIDは、初回バックアップ後に保存フォルダーの children フォルダー内にある数字のフォルダー名です。例: 1234567（2人なら 1234567, 2345678）",
+          "archive_dir": "空欄の場合は /config/.storage/kr_kidsnote_kit/archive に保存されます（写真がHome Assistantのバックアップに含まれ、容量が大きくなります）。写真が多い場合は /media 以下のフォルダーをおすすめします。例: /media/kidsnote。/config、/media、/share 以下のフォルダーのみ指定できます。既存の保存フォルダーを指定すると、ログインなしで閲覧専用として使えます。",
+          "include_albums": "先生が投稿したアルバムの写真・動画です。最も容量を使います。",
+          "include_notices": "園のお知らせと添付ファイルです。",
+          "include_menus": "園が投稿した献立表です。",
+          "include_schedules": "園の行事予定です。",
+          "include_medications": "園に提出した投薬依頼書です。",
+          "include_return_homes": "お迎え同意書です。",
+          "include_temperatures": "園で記録した体温です。",
+          "notify_event": "新しい記録が保存されると kr_kidsnote_kit_backup_completed イベントを発生させます。スマホ通知などのオートメーションに使えます。"
         }
       }
     },

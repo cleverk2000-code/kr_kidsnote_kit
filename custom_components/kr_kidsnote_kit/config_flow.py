@@ -9,6 +9,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -49,6 +50,22 @@ from .kidsnote_auth import (
     normalize_password,
     normalize_username,
 )
+
+
+# Collapsed section on the first setup screen. Only ID and password are shown
+# up front; the 2FA session cookie and the archive folder live in here.
+SECTION_ADVANCED = "advanced"
+
+
+def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Merge section sub-dicts into one flat dict of field values."""
+    flat: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if key == SECTION_ADVANCED and isinstance(value, Mapping):
+            flat.update(value)
+        else:
+            flat[key] = value
+    return flat
 
 
 def _validate_credentials_sync(
@@ -102,18 +119,18 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """First setup: Kidsnote ID and password only; everything else has defaults.
+
+        Backup interval, child selection and backup items start at their
+        defaults and can be changed later in the options flow ("Configure").
+        """
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _flatten_sections(user_input)
             username = str(user_input.get(CONF_USERNAME, "") or "").strip()
             password = str(user_input.get(CONF_PASSWORD, "") or "")
             session_cookie = str(user_input.get(CONF_SESSION_COOKIE, "") or "").strip()
             archive_dir = str(user_input.get(CONF_ARCHIVE_DIR, "") or "").strip()
-            child_ids_raw = str(user_input.get(CONF_CHILD_IDS, "") or "").strip()
-
-            try:
-                parse_child_ids(child_ids_raw)
-            except BackupError:
-                errors[CONF_CHILD_IDS] = "invalid_child_ids"
 
             # Path.resolve()/is_dir() touch the disk, so keep them off the event loop.
             try:
@@ -121,7 +138,9 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
                     resolve_archive_dir, self.hass, archive_dir
                 )
             except BackupError:
-                errors[CONF_ARCHIVE_DIR] = "invalid_archive_dir"
+                # The field sits inside a collapsed section, so report it at
+                # the top of the form where it is always visible.
+                errors["base"] = "invalid_archive_dir"
                 resolved = None
             archive_exists = bool(
                 archive_dir
@@ -130,13 +149,16 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
             if not errors:
-                has_creds = bool((username and password) or session_cookie)
-                if has_creds:
+                if session_cookie and not normalize_cookie(session_cookie):
+                    errors["base"] = "invalid_session_cookie"
+                elif (username and password) or session_cookie:
                     err = await self.hass.async_add_executor_job(
                         _validate_credentials_sync, username, password, session_cookie
                     )
                     if err:
                         errors["base"] = err
+                elif username and not password:
+                    errors["base"] = "missing_password"
                 elif not archive_exists:
                     # Allow offline viewer mode if an existing archive folder is given,
                     # otherwise require login or session_cookie.
@@ -149,59 +171,47 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_USERNAME: username,
                     CONF_PASSWORD: password,
                     CONF_SESSION_COOKIE: normalize_cookie(session_cookie),
-                    CONF_INTERVAL_HOURS: max(
-                        MIN_INTERVAL_HOURS,
-                        int(user_input.get(CONF_INTERVAL_HOURS, DEFAULT_INTERVAL_HOURS)),
-                    ),
-                    CONF_CHILD_IDS: child_ids_raw,
+                    CONF_INTERVAL_HOURS: DEFAULT_INTERVAL_HOURS,
+                    CONF_CHILD_IDS: "",
                     CONF_ARCHIVE_DIR: archive_dir,
-                    CONF_INCLUDE_ALBUMS: bool(user_input.get(CONF_INCLUDE_ALBUMS, True)),
-                    CONF_INCLUDE_NOTICES: bool(user_input.get(CONF_INCLUDE_NOTICES, True)),
-                    CONF_INCLUDE_MENUS: bool(user_input.get(CONF_INCLUDE_MENUS, True)),
-                    CONF_INCLUDE_SCHEDULES: bool(user_input.get(CONF_INCLUDE_SCHEDULES, True)),
-                    CONF_INCLUDE_MEDICATIONS: bool(user_input.get(CONF_INCLUDE_MEDICATIONS, True)),
-                    CONF_INCLUDE_RETURN_HOMES: bool(user_input.get(CONF_INCLUDE_RETURN_HOMES, True)),
-                    CONF_INCLUDE_TEMPERATURES: bool(user_input.get(CONF_INCLUDE_TEMPERATURES, True)),
-                    CONF_NOTIFY_EVENT: bool(user_input.get(CONF_NOTIFY_EVENT, True)),
+                    CONF_INCLUDE_ALBUMS: True,
+                    CONF_INCLUDE_NOTICES: True,
+                    CONF_INCLUDE_MENUS: True,
+                    CONF_INCLUDE_SCHEDULES: True,
+                    CONF_INCLUDE_MEDICATIONS: True,
+                    CONF_INCLUDE_RETURN_HOMES: True,
+                    CONF_INCLUDE_TEMPERATURES: True,
+                    CONF_NOTIFY_EVENT: True,
                 }
                 return self.async_create_entry(title=INTEGRATION_NAME, data=data)
 
+        previous = _flatten_sections(user_input or {})
         schema = vol.Schema(
             {
-                vol.Optional(CONF_USERNAME, default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                vol.Optional(
+                    CONF_USERNAME, default=str(previous.get(CONF_USERNAME, "") or "")
+                ): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT, autocomplete="username")
                 ),
                 vol.Optional(CONF_PASSWORD, default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                ),
-                vol.Optional(CONF_SESSION_COOKIE, default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                ),
-                vol.Optional(
-                    CONF_INTERVAL_HOURS, default=DEFAULT_INTERVAL_HOURS
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_INTERVAL_HOURS,
-                        max=MAX_INTERVAL_HOURS,
-                        step=1,
-                        mode=NumberSelectorMode.BOX,
-                        unit_of_measurement="h",
+                    TextSelectorConfig(
+                        type=TextSelectorType.PASSWORD, autocomplete="current-password"
                     )
                 ),
-                vol.Optional(CONF_CHILD_IDS, default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                vol.Required(SECTION_ADVANCED): section(
+                    vol.Schema(
+                        {
+                            vol.Optional(CONF_SESSION_COOKIE, default=""): TextSelector(
+                                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                            ),
+                            vol.Optional(
+                                CONF_ARCHIVE_DIR,
+                                default=str(previous.get(CONF_ARCHIVE_DIR, "") or ""),
+                            ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                        }
+                    ),
+                    {"collapsed": True},
                 ),
-                vol.Optional(CONF_ARCHIVE_DIR, default=""): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.TEXT)
-                ),
-                vol.Optional(CONF_INCLUDE_ALBUMS, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_NOTICES, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_MENUS, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_SCHEDULES, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_MEDICATIONS, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_RETURN_HOMES, default=True): BooleanSelector(),
-                vol.Optional(CONF_INCLUDE_TEMPERATURES, default=True): BooleanSelector(),
-                vol.Optional(CONF_NOTIFY_EVENT, default=True): BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

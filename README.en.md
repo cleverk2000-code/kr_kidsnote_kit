@@ -28,7 +28,9 @@ No separate Docker add-on is required. All features from the `kidsnote-ha-backup
 1. Add `https://github.com/redchupa/kr_kidsnote_kit` (Integration) in HACS and download it.
 2. Restart Home Assistant.
 3. Go to Settings -> Devices & Services -> Add Integration and search for `KR Kidsnote Kit`.
-4. Sign in with your Kidsnote ID and password, or provide a `session_cookie` for accounts with two-step verification.
+4. Enter the ID and password you use in the Kidsnote app, and you're done. Backups start every 24 hours for all children and all record types.
+   - For accounts with two-step verification, leave ID and password blank, open the collapsed **Advanced settings** and paste the `sessionid` cookie value. How to copy it is shown under the field.
+   - Backup interval, children, record types and the archive folder can be changed later with the **Configure** button on the integration page; every field shows a description and an example.
 
 ### Moving from the `kidsnote-ha-backup` add-on
 

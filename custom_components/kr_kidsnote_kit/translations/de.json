@@ -3,25 +3,28 @@
     "step": {
       "user": {
         "title": "KR Kidsnote Kit",
-        "description": "Configure your Kidsnote account (ID/password or session_cookie). You can also specify an existing local archive folder for offline viewing.",
+        "description": "Gib einfach die ID und das Passwort aus der Kidsnote-App ein – fertig. Backups starten mit den Standardwerten: alle 24 Stunden, alle Kinder, alle Inhalte. Das lässt sich jederzeit über die Schaltfläche „Konfigurieren“ auf der Integrationsseite ändern.",
         "data": {
-          "username": "Kidsnote ID (optional if session cookie is set)",
-          "password": "Password",
-          "session_cookie": "Session Cookie (for 2FA accounts)",
-          "interval_hours": "Sync interval (hours, min 6h)",
-          "child_ids": "Child IDs to back up (comma-separated, blank for all)",
-          "archive_dir": "Archive directory path (optional, blank for default)",
-          "include_albums": "Back up albums",
-          "include_notices": "Back up notices",
-          "include_menus": "Back up menus",
-          "include_schedules": "Back up schedules",
-          "include_medications": "Back up medication requests",
-          "include_return_homes": "Back up return-home consents",
-          "include_temperatures": "Back up temperature logs",
-          "notify_event": "Fire Home Assistant event on new records"
+          "username": "Kidsnote-ID",
+          "password": "Passwort"
         },
         "data_description": {
-          "archive_dir": "Leer lassen speichert Fotos im Konfigurationsordner (.storage), wodurch Home-Assistant-Backups größer werden. Bei großen Alben einen Ordner unter /media verwenden."
+          "username": "Die ID, mit der du dich in der Kidsnote-App oder auf der Website anmeldest (z. B. hong123). Bei Konten mit Zwei-Faktor-Anmeldung leer lassen und unter „Erweiterte Einstellungen“ ein Sitzungs-Cookie eintragen.",
+          "password": "Dein Kidsnote-Passwort. Es wird nur in Home Assistant gespeichert und nur zur Anmeldung an www.kidsnote.com gesendet."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweiterte Einstellungen (Zwei-Faktor-Anmeldung, Speicherordner)",
+            "description": "In den meisten Fällen nichts ändern.",
+            "data": {
+              "session_cookie": "Sitzungs-Cookie (sessionid)",
+              "archive_dir": "Archivordner"
+            },
+            "data_description": {
+              "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
+              "archive_dir": "Leer lassen, um unter /config/.storage/kr_kidsnote_kit/archive zu speichern (Fotos landen dann in den Home-Assistant-Backups und machen sie größer). Bei vielen Fotos ist ein Ordner unter /media besser, z. B. /media/kidsnote. Erlaubt sind nur Ordner unter /config, /media oder /share. Mit einem vorhandenen Archivordner kannst du ihn auch ohne Kidsnote-Anmeldung ansehen."
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -31,6 +34,11 @@
           "username": "Kidsnote ID",
           "password": "Password",
           "session_cookie": "Session Cookie"
+        },
+        "data_description": {
+          "username": "Deine Kidsnote-Anmelde-ID (z. B. hong123).",
+          "password": "Dein aktuelles Kidsnote-Passwort. Wenn du es in der App geändert hast, gib das neue ein.",
+          "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben."
         }
       }
     },
@@ -39,9 +47,10 @@
       "2fa_enabled": "Two-step verification is enabled. Sign in via browser and provide session_cookie.",
       "rate_limited": "Kidsnote rate limit active. Please try again later.",
       "cannot_connect": "Could not connect to Kidsnote.",
-      "missing_credentials": "Enter a Kidsnote ID and password, a session_cookie, or an existing archive folder.",
-      "invalid_child_ids": "Child IDs must be positive integers separated by commas.",
-      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share."
+      "missing_credentials": "Gib deine Kidsnote-ID und dein Passwort ein. (Zwei-Faktor-Konten: Sitzungs-Cookie unter „Erweiterte Einstellungen“. Nur ansehen: ein vorhandener Archivordner.)",
+      "invalid_archive_dir": "Archive directory must be inside Home Assistant config, /media, or /share.",
+      "missing_password": "Gib das Passwort für diese Kidsnote-ID ein.",
+      "invalid_session_cookie": "Das ist kein sessionid-Cookie-Wert. Kopiere nur den Value des Cookies „sessionid“ (oder „sessionid=...“)."
     },
     "abort": {
       "already_configured": "KR Kidsnote Kit is already configured.",
@@ -52,7 +61,7 @@
     "step": {
       "init": {
         "title": "KR Kidsnote Kit Options",
-        "description": "Leave password and session cookie blank to keep existing stored credentials.",
+        "description": "Ändere, wie Backups laufen. Tagesberichte werden immer gesichert. Passwort und Sitzungs-Cookie leer lassen, um die gespeicherten Werte zu behalten.",
         "data": {
           "username": "Kidsnote ID",
           "password": "New Password (leave blank to keep current)",
@@ -70,7 +79,20 @@
           "notify_event": "Fire Home Assistant event on new records"
         },
         "data_description": {
-          "archive_dir": "Leer lassen speichert Fotos im Konfigurationsordner (.storage), wodurch Home-Assistant-Backups größer werden. Bei großen Alben einen Ordner unter /media verwenden."
+          "username": "Deine Kidsnote-Anmelde-ID (z. B. hong123).",
+          "password": "Nur eingeben, wenn du dein Kidsnote-Passwort geändert hast. Leer behält das aktuelle.",
+          "session_cookie": "Leer behält den aktuellen Wert. Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
+          "interval_hours": "Wie oft neue Einträge von Kidsnote abgerufen werden. Standard 24, mindestens 6, höchstens 168 (eine Woche). Weniger als 6 Stunden ist nicht möglich, um die Kidsnote-Server zu schonen. Z. B. 12",
+          "child_ids": "Nur ausfüllen, wenn nur einige Kinder gesichert werden sollen. Leer sichert alle Kinder des Kontos. Die ID eines Kindes ist nach dem ersten Backup der Name des Zahlenordners im Ordner „children“ des Archivs. Z. B. 1234567, bei zwei Kindern 1234567, 2345678.",
+          "archive_dir": "Leer lassen, um unter /config/.storage/kr_kidsnote_kit/archive zu speichern (Fotos landen dann in den Home-Assistant-Backups und machen sie größer). Bei vielen Fotos ist ein Ordner unter /media besser, z. B. /media/kidsnote. Erlaubt sind nur Ordner unter /config, /media oder /share. Mit einem vorhandenen Archivordner kannst du ihn auch ohne Kidsnote-Anmeldung ansehen.",
+          "include_albums": "Fotos und Videos, die Erzieher in Alben posten. Braucht den meisten Platz.",
+          "include_notices": "Mitteilungen der Kita samt Anhängen.",
+          "include_menus": "Speisepläne der Kita.",
+          "include_schedules": "Terminplan der Kita.",
+          "include_medications": "Medikamentenaufträge, die du an die Kita geschickt hast.",
+          "include_return_homes": "Abholeinverständnisse.",
+          "include_temperatures": "Von der Kita erfasste Körpertemperaturen.",
+          "notify_event": "Löst das Ereignis kr_kidsnote_kit_backup_completed aus, wenn neue Einträge gespeichert werden – für Automationen wie eine Handy-Benachrichtigung."
         }
       }
     },
