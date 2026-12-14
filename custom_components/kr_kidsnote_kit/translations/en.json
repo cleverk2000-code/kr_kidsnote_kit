@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "The ID you sign in to the Kidsnote app or website with (e.g. hong123). If your account uses two-step verification, leave this blank and enter a session cookie under Advanced settings.",
-          "password": "Your Kidsnote password. It is stored only in Home Assistant and sent only to www.kidsnote.com to sign in."
+          "password": "Your Kidsnote password. It is stored only in Home Assistant and sent only to {kidsnote_url} to sign in."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Archive folder"
             },
             "data_description": {
-              "session_cookie": "Only needed for accounts with two-step verification. Sign in at www.kidsnote.com in a PC browser, press F12, open Application → Cookies → www.kidsnote.com and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank.",
+              "session_cookie": "Only needed for accounts with two-step verification. Sign in at {kidsnote_url} in a PC browser, press F12, open Application → Cookies → {kidsnote_url} and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank.",
               "archive_dir": "Leave blank to save under /config/.storage/kr_kidsnote_kit/archive (photos are then included in Home Assistant backups, which makes them larger). With many photos, a folder under /media is better, e.g. /media/kidsnote. Only folders under /config, /media or /share are allowed. Pointing to an existing archive folder lets you browse it without a Kidsnote login."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Your Kidsnote sign-in ID (e.g. hong123).",
           "password": "Your current Kidsnote password. If you changed it in the app, enter the new one.",
-          "session_cookie": "Only needed for accounts with two-step verification. Sign in at www.kidsnote.com in a PC browser, press F12, open Application → Cookies → www.kidsnote.com and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank."
+          "session_cookie": "Only needed for accounts with two-step verification. Sign in at {kidsnote_url} in a PC browser, press F12, open Application → Cookies → {kidsnote_url} and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Your Kidsnote sign-in ID (e.g. hong123).",
           "password": "Enter only if you changed your Kidsnote password. Blank keeps the current one.",
-          "session_cookie": "Blank keeps the current one. Only needed for accounts with two-step verification. Sign in at www.kidsnote.com in a PC browser, press F12, open Application → Cookies → www.kidsnote.com and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank.",
+          "session_cookie": "Blank keeps the current one. Only needed for accounts with two-step verification. Sign in at {kidsnote_url} in a PC browser, press F12, open Application → Cookies → {kidsnote_url} and copy the Value of the 'sessionid' row (a long string of letters and numbers). Pasting 'sessionid=...' also works. With a cookie, ID and password can stay blank.",
           "interval_hours": "How often new records are fetched from Kidsnote. Default 24, minimum 6, maximum 168 (one week). It cannot go below 6 hours, to keep the load on Kidsnote's servers low. E.g. 12",
           "child_ids": "Fill in only to back up some of your children. Blank backs up every child on the account. A child's ID is the number folder name inside the 'children' folder of the archive after the first backup. E.g. 1234567, or 1234567, 2345678 for two children.",
           "archive_dir": "Leave blank to save under /config/.storage/kr_kidsnote_kit/archive (photos are then included in Home Assistant backups, which makes them larger). With many photos, a folder under /media is better, e.g. /media/kidsnote. Only folders under /config, /media or /share are allowed. Pointing to an existing archive folder lets you browse it without a Kidsnote login.",

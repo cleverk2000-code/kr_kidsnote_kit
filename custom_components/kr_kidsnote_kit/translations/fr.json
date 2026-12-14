@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "L'identifiant utilisé pour vous connecter à l'app ou au site Kidsnote (ex. hong123). Si votre compte utilise la validation en deux étapes, laissez vide et saisissez un cookie de session dans Paramètres avancés.",
-          "password": "Votre mot de passe Kidsnote. Il est stocké uniquement dans Home Assistant et envoyé uniquement à www.kidsnote.com pour la connexion."
+          "password": "Votre mot de passe Kidsnote. Il est stocké uniquement dans Home Assistant et envoyé uniquement à {kidsnote_url} pour la connexion."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Dossier d'archive"
             },
             "data_description": {
-              "session_cookie": "Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à www.kidsnote.com dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → www.kidsnote.com et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides.",
+              "session_cookie": "Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à {kidsnote_url} dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → {kidsnote_url} et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides.",
               "archive_dir": "Vide : enregistrement dans /config/.storage/kr_kidsnote_kit/archive (les photos sont alors incluses dans les sauvegardes Home Assistant, qui grossissent). Avec beaucoup de photos, préférez un dossier sous /media, ex. /media/kidsnote. Seuls les dossiers sous /config, /media ou /share sont autorisés. Un dossier d'archive existant peut être consulté sans connexion Kidsnote."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Votre identifiant de connexion Kidsnote (ex. hong123).",
           "password": "Votre mot de passe Kidsnote actuel. Si vous l'avez changé dans l'app, saisissez le nouveau.",
-          "session_cookie": "Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à www.kidsnote.com dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → www.kidsnote.com et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides."
+          "session_cookie": "Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à {kidsnote_url} dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → {kidsnote_url} et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Votre identifiant de connexion Kidsnote (ex. hong123).",
           "password": "À remplir seulement si vous avez changé votre mot de passe Kidsnote. Vide conserve l'actuel.",
-          "session_cookie": "Vide conserve la valeur actuelle. Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à www.kidsnote.com dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → www.kidsnote.com et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides.",
+          "session_cookie": "Vide conserve la valeur actuelle. Uniquement pour les comptes avec validation en deux étapes. Connectez-vous à {kidsnote_url} dans le navigateur d'un PC, appuyez sur F12, ouvrez Application → Cookies → {kidsnote_url} et copiez la Value de la ligne « sessionid » (une longue suite de lettres et de chiffres). Coller « sessionid=... » fonctionne aussi. Avec un cookie, l'identifiant et le mot de passe peuvent rester vides.",
           "interval_hours": "Fréquence de récupération des nouveaux contenus Kidsnote. Par défaut 24, minimum 6, maximum 168 (une semaine). Impossible de descendre sous 6 heures, pour ménager les serveurs Kidsnote. Ex. 12",
           "child_ids": "À remplir seulement pour sauvegarder une partie de vos enfants. Vide sauvegarde tous les enfants du compte. L'ID d'un enfant est le nom du dossier numérique dans le dossier « children » de l'archive, après la première sauvegarde. Ex. 1234567, ou 1234567, 2345678 pour deux enfants.",
           "archive_dir": "Vide : enregistrement dans /config/.storage/kr_kidsnote_kit/archive (les photos sont alors incluses dans les sauvegardes Home Assistant, qui grossissent). Avec beaucoup de photos, préférez un dossier sous /media, ex. /media/kidsnote. Seuls les dossiers sous /config, /media ou /share sont autorisés. Un dossier d'archive existant peut être consulté sans connexion Kidsnote.",

@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "O ID usado para entrar no app ou no site do Kidsnote (ex.: hong123). Se a conta usa verificação em duas etapas, deixe em branco e informe um cookie de sessão em Configurações avançadas.",
-          "password": "Sua senha do Kidsnote. Fica salva apenas no Home Assistant e só é enviada para www.kidsnote.com para entrar."
+          "password": "Sua senha do Kidsnote. Fica salva apenas no Home Assistant e só é enviada para {kidsnote_url} para entrar."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Pasta do arquivo"
             },
             "data_description": {
-              "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
+              "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em {kidsnote_url} no navegador de um PC, pressione F12, abra Application → Cookies → {kidsnote_url} e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
               "archive_dir": "Em branco, salva em /config/.storage/kr_kidsnote_kit/archive (as fotos entram nos backups do Home Assistant e os deixam maiores). Com muitas fotos, prefira uma pasta em /media, ex.: /media/kidsnote. Só são permitidas pastas dentro de /config, /media ou /share. Indicando uma pasta de arquivo existente, você pode vê-la sem entrar no Kidsnote."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Seu ID de acesso do Kidsnote (ex.: hong123).",
           "password": "Sua senha atual do Kidsnote. Se você a mudou no app, informe a nova.",
-          "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco."
+          "session_cookie": "Necessário só para contas com verificação em duas etapas. Entre em {kidsnote_url} no navegador de um PC, pressione F12, abra Application → Cookies → {kidsnote_url} e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Seu ID de acesso do Kidsnote (ex.: hong123).",
           "password": "Preencha só se você mudou a senha do Kidsnote. Em branco mantém a atual.",
-          "session_cookie": "Em branco mantém o valor atual. Necessário só para contas com verificação em duas etapas. Entre em www.kidsnote.com no navegador de um PC, pressione F12, abra Application → Cookies → www.kidsnote.com e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
+          "session_cookie": "Em branco mantém o valor atual. Necessário só para contas com verificação em duas etapas. Entre em {kidsnote_url} no navegador de um PC, pressione F12, abra Application → Cookies → {kidsnote_url} e copie o Value da linha \"sessionid\" (uma longa sequência de letras e números). Colar \"sessionid=...\" também funciona. Com o cookie, ID e senha podem ficar em branco.",
           "interval_hours": "Com que frequência novos registros são buscados no Kidsnote. Padrão 24, mínimo 6, máximo 168 (uma semana). Não pode ser menor que 6 horas, para não sobrecarregar os servidores do Kidsnote. Ex.: 12",
           "child_ids": "Preencha só para salvar apenas alguns dos seus filhos. Em branco salva todas as crianças da conta. O ID de uma criança é o nome da pasta numérica dentro de \"children\" no arquivo, após o primeiro backup. Ex.: 1234567, ou 1234567, 2345678 para duas crianças.",
           "archive_dir": "Em branco, salva em /config/.storage/kr_kidsnote_kit/archive (as fotos entram nos backups do Home Assistant e os deixam maiores). Com muitas fotos, prefira uma pasta em /media, ex.: /media/kidsnote. Só são permitidas pastas dentro de /config, /media ou /share. Indicando uma pasta de arquivo existente, você pode vê-la sem entrar no Kidsnote.",

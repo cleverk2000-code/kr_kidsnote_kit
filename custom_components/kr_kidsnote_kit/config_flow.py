@@ -55,6 +55,8 @@ from .kidsnote_auth import (
 # Collapsed section on the first setup screen. Only ID and password are shown
 # up front; the 2FA session cookie and the archive folder live in here.
 SECTION_ADVANCED = "advanced"
+# Kept out of strings.json: hassfest rejects URLs in translation strings.
+_PLACEHOLDERS = {"kidsnote_url": "www.kidsnote.com"}
 
 
 def _flatten_sections(user_input: dict[str, Any]) -> dict[str, Any]:
@@ -214,7 +216,12 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders=_PLACEHOLDERS,
+        )
 
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
@@ -273,7 +280,10 @@ class KidsnoteKitConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(
-            step_id="reauth_confirm", data_schema=schema, errors=errors
+            step_id="reauth_confirm",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders=_PLACEHOLDERS,
         )
 
     @staticmethod
@@ -412,4 +422,9 @@ class KidsnoteKitOptionsFlow(OptionsFlow):
                 ): BooleanSelector(),
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders=_PLACEHOLDERS,
+        )

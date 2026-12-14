@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "L'ID con cui accedi all'app o al sito Kidsnote (es. hong123). Se l'account usa la verifica in due passaggi, lascia vuoto e inserisci un cookie di sessione in Impostazioni avanzate.",
-          "password": "La tua password Kidsnote. Viene salvata solo in Home Assistant e inviata solo a www.kidsnote.com per l'accesso."
+          "password": "La tua password Kidsnote. Viene salvata solo in Home Assistant e inviata solo a {kidsnote_url} per l'accesso."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Cartella dell'archivio"
             },
             "data_description": {
-              "session_cookie": "Serve solo per gli account con verifica in due passaggi. Accedi a www.kidsnote.com dal browser di un PC, premi F12, apri Application → Cookies → www.kidsnote.com e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti.",
+              "session_cookie": "Serve solo per gli account con verifica in due passaggi. Accedi a {kidsnote_url} dal browser di un PC, premi F12, apri Application → Cookies → {kidsnote_url} e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti.",
               "archive_dir": "Se vuoto, salva in /config/.storage/kr_kidsnote_kit/archive (le foto finiscono nei backup di Home Assistant, rendendoli più grandi). Con molte foto è meglio una cartella sotto /media, es. /media/kidsnote. Sono ammesse solo cartelle sotto /config, /media o /share. Indicando una cartella di archivio esistente puoi consultarla senza accedere a Kidsnote."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Il tuo ID di accesso Kidsnote (es. hong123).",
           "password": "La tua password Kidsnote attuale. Se l'hai cambiata nell'app, inserisci quella nuova.",
-          "session_cookie": "Serve solo per gli account con verifica in due passaggi. Accedi a www.kidsnote.com dal browser di un PC, premi F12, apri Application → Cookies → www.kidsnote.com e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti."
+          "session_cookie": "Serve solo per gli account con verifica in due passaggi. Accedi a {kidsnote_url} dal browser di un PC, premi F12, apri Application → Cookies → {kidsnote_url} e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Il tuo ID di accesso Kidsnote (es. hong123).",
           "password": "Compila solo se hai cambiato la password Kidsnote. Vuoto mantiene quella attuale.",
-          "session_cookie": "Vuoto mantiene il valore attuale. Serve solo per gli account con verifica in due passaggi. Accedi a www.kidsnote.com dal browser di un PC, premi F12, apri Application → Cookies → www.kidsnote.com e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti.",
+          "session_cookie": "Vuoto mantiene il valore attuale. Serve solo per gli account con verifica in due passaggi. Accedi a {kidsnote_url} dal browser di un PC, premi F12, apri Application → Cookies → {kidsnote_url} e copia il Value della riga «sessionid» (una lunga stringa di lettere e numeri). Va bene anche incollare «sessionid=...». Con il cookie, ID e password possono restare vuoti.",
           "interval_hours": "Ogni quanto vengono scaricati i nuovi contenuti da Kidsnote. Predefinito 24, minimo 6, massimo 168 (una settimana). Non può scendere sotto le 6 ore, per non sovraccaricare i server Kidsnote. Es. 12",
           "child_ids": "Compila solo per salvare alcuni dei tuoi figli. Vuoto salva tutti i bambini dell'account. L'ID di un bambino è il nome della cartella numerica dentro «children» nell'archivio, dopo il primo backup. Es. 1234567, oppure 1234567, 2345678 per due bambini.",
           "archive_dir": "Se vuoto, salva in /config/.storage/kr_kidsnote_kit/archive (le foto finiscono nei backup di Home Assistant, rendendoli più grandi). Con molte foto è meglio una cartella sotto /media, es. /media/kidsnote. Sono ammesse solo cartelle sotto /config, /media o /share. Indicando una cartella di archivio esistente puoi consultarla senza accedere a Kidsnote.",

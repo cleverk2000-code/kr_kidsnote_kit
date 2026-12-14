@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "登录 Kidsnote 应用或网站时使用的账号（例如 hong123）。如果账号开启了两步验证，请留空，并在下方“高级设置”中填写会话 Cookie。",
-          "password": "你的 Kidsnote 密码。仅保存在 Home Assistant 中，只用于登录 www.kidsnote.com。"
+          "password": "你的 Kidsnote 密码。仅保存在 Home Assistant 中，只用于登录 {kidsnote_url}。"
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "存档文件夹"
             },
             "data_description": {
-              "session_cookie": "仅开启两步验证的账号需要。用电脑浏览器登录 www.kidsnote.com → 按 F12（开发者工具）→ Application 标签 → Cookies → www.kidsnote.com → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。",
+              "session_cookie": "仅开启两步验证的账号需要。用电脑浏览器登录 {kidsnote_url} → 按 F12（开发者工具）→ Application 标签 → Cookies → {kidsnote_url} → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。",
               "archive_dir": "留空则保存到 /config/.storage/kr_kidsnote_kit/archive（照片会包含在 Home Assistant 备份中，使备份变大）。照片较多时建议使用 /media 下的文件夹，例如 /media/kidsnote。只能使用 /config、/media 或 /share 下的文件夹。指定已有的存档文件夹后，无需登录 Kidsnote 也可只读浏览。"
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "你的 Kidsnote 登录账号（例如 hong123）。",
           "password": "当前的 Kidsnote 密码。如果在应用中修改过密码，请输入新密码。",
-          "session_cookie": "仅开启两步验证的账号需要。用电脑浏览器登录 www.kidsnote.com → 按 F12（开发者工具）→ Application 标签 → Cookies → www.kidsnote.com → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。"
+          "session_cookie": "仅开启两步验证的账号需要。用电脑浏览器登录 {kidsnote_url} → 按 F12（开发者工具）→ Application 标签 → Cookies → {kidsnote_url} → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。"
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "你的 Kidsnote 登录账号（例如 hong123）。",
           "password": "仅在修改了 Kidsnote 密码时填写。留空则继续使用当前密码。",
-          "session_cookie": "留空则保留当前值。仅开启两步验证的账号需要。用电脑浏览器登录 www.kidsnote.com → 按 F12（开发者工具）→ Application 标签 → Cookies → www.kidsnote.com → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。",
+          "session_cookie": "留空则保留当前值。仅开启两步验证的账号需要。用电脑浏览器登录 {kidsnote_url} → 按 F12（开发者工具）→ Application 标签 → Cookies → {kidsnote_url} → 复制“sessionid”行的 Value（一长串字母和数字）并粘贴。粘贴“sessionid=...”格式也可以。填写 Cookie 后，账号和密码可以留空。",
           "interval_hours": "从 Kidsnote 获取新记录的间隔。默认 24 小时，最少 6 小时，最多 168 小时（7 天）。为减轻 Kidsnote 服务器负担，不能少于 6 小时。例如 12",
           "child_ids": "仅在只想备份部分孩子时填写。留空则备份账号下的所有孩子。孩子的 ID 是首次备份后存档文件夹中 children 文件夹里的数字文件夹名。例如 1234567（两个孩子则为 1234567, 2345678）",
           "archive_dir": "留空则保存到 /config/.storage/kr_kidsnote_kit/archive（照片会包含在 Home Assistant 备份中，使备份变大）。照片较多时建议使用 /media 下的文件夹，例如 /media/kidsnote。只能使用 /config、/media 或 /share 下的文件夹。指定已有的存档文件夹后，无需登录 Kidsnote 也可只读浏览。",

@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "Die ID, mit der du dich in der Kidsnote-App oder auf der Website anmeldest (z. B. hong123). Bei Konten mit Zwei-Faktor-Anmeldung leer lassen und unter „Erweiterte Einstellungen“ ein Sitzungs-Cookie eintragen.",
-          "password": "Dein Kidsnote-Passwort. Es wird nur in Home Assistant gespeichert und nur zur Anmeldung an www.kidsnote.com gesendet."
+          "password": "Dein Kidsnote-Passwort. Es wird nur in Home Assistant gespeichert und nur zur Anmeldung an {kidsnote_url} gesendet."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Archivordner"
             },
             "data_description": {
-              "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
+              "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei {kidsnote_url} an, drücke F12, öffne Application → Cookies → {kidsnote_url} und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
               "archive_dir": "Leer lassen, um unter /config/.storage/kr_kidsnote_kit/archive zu speichern (Fotos landen dann in den Home-Assistant-Backups und machen sie größer). Bei vielen Fotos ist ein Ordner unter /media besser, z. B. /media/kidsnote. Erlaubt sind nur Ordner unter /config, /media oder /share. Mit einem vorhandenen Archivordner kannst du ihn auch ohne Kidsnote-Anmeldung ansehen."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Deine Kidsnote-Anmelde-ID (z. B. hong123).",
           "password": "Dein aktuelles Kidsnote-Passwort. Wenn du es in der App geändert hast, gib das neue ein.",
-          "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben."
+          "session_cookie": "Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei {kidsnote_url} an, drücke F12, öffne Application → Cookies → {kidsnote_url} und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Deine Kidsnote-Anmelde-ID (z. B. hong123).",
           "password": "Nur eingeben, wenn du dein Kidsnote-Passwort geändert hast. Leer behält das aktuelle.",
-          "session_cookie": "Leer behält den aktuellen Wert. Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei www.kidsnote.com an, drücke F12, öffne Application → Cookies → www.kidsnote.com und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
+          "session_cookie": "Leer behält den aktuellen Wert. Nur für Konten mit Zwei-Faktor-Anmeldung nötig. Melde dich am PC im Browser bei {kidsnote_url} an, drücke F12, öffne Application → Cookies → {kidsnote_url} und kopiere den Value der Zeile „sessionid“ (eine lange Folge aus Buchstaben und Zahlen). „sessionid=...“ funktioniert auch. Mit Cookie können ID und Passwort leer bleiben.",
           "interval_hours": "Wie oft neue Einträge von Kidsnote abgerufen werden. Standard 24, mindestens 6, höchstens 168 (eine Woche). Weniger als 6 Stunden ist nicht möglich, um die Kidsnote-Server zu schonen. Z. B. 12",
           "child_ids": "Nur ausfüllen, wenn nur einige Kinder gesichert werden sollen. Leer sichert alle Kinder des Kontos. Die ID eines Kindes ist nach dem ersten Backup der Name des Zahlenordners im Ordner „children“ des Archivs. Z. B. 1234567, bei zwei Kindern 1234567, 2345678.",
           "archive_dir": "Leer lassen, um unter /config/.storage/kr_kidsnote_kit/archive zu speichern (Fotos landen dann in den Home-Assistant-Backups und machen sie größer). Bei vielen Fotos ist ein Ordner unter /media besser, z. B. /media/kidsnote. Erlaubt sind nur Ordner unter /config, /media oder /share. Mit einem vorhandenen Archivordner kannst du ihn auch ohne Kidsnote-Anmeldung ansehen.",

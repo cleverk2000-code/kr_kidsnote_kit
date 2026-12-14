@@ -10,7 +10,7 @@
         },
         "data_description": {
           "username": "De ID waarmee je inlogt in de Kidsnote-app of op de website (bijv. hong123). Gebruikt je account verificatie in twee stappen, laat dit dan leeg en vul een sessiecookie in onder Geavanceerde instellingen.",
-          "password": "Je Kidsnote-wachtwoord. Het wordt alleen in Home Assistant opgeslagen en alleen naar www.kidsnote.com gestuurd om in te loggen."
+          "password": "Je Kidsnote-wachtwoord. Het wordt alleen in Home Assistant opgeslagen en alleen naar {kidsnote_url} gestuurd om in te loggen."
         },
         "sections": {
           "advanced": {
@@ -21,7 +21,7 @@
               "archive_dir": "Archiefmap"
             },
             "data_description": {
-              "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
+              "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op {kidsnote_url}, druk op F12, open Application → Cookies → {kidsnote_url} en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
               "archive_dir": "Leeg slaat op in /config/.storage/kr_kidsnote_kit/archive (foto's komen dan in de Home Assistant-back-ups en maken die groter). Bij veel foto's is een map onder /media beter, bijv. /media/kidsnote. Alleen mappen onder /config, /media of /share zijn toegestaan. Met een bestaande archiefmap kun je die ook zonder Kidsnote-login bekijken."
             }
           }
@@ -38,7 +38,7 @@
         "data_description": {
           "username": "Je Kidsnote-inlog-ID (bijv. hong123).",
           "password": "Je huidige Kidsnote-wachtwoord. Heb je het in de app gewijzigd, vul dan het nieuwe in.",
-          "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven."
+          "session_cookie": "Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op {kidsnote_url}, druk op F12, open Application → Cookies → {kidsnote_url} en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven."
         }
       }
     },
@@ -81,7 +81,7 @@
         "data_description": {
           "username": "Je Kidsnote-inlog-ID (bijv. hong123).",
           "password": "Alleen invullen als je je Kidsnote-wachtwoord hebt gewijzigd. Leeg houdt het huidige.",
-          "session_cookie": "Leeg houdt de huidige waarde. Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op www.kidsnote.com, druk op F12, open Application → Cookies → www.kidsnote.com en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
+          "session_cookie": "Leeg houdt de huidige waarde. Alleen nodig voor accounts met verificatie in twee stappen. Log op een pc in de browser in op {kidsnote_url}, druk op F12, open Application → Cookies → {kidsnote_url} en kopieer de Value van de rij 'sessionid' (een lange reeks letters en cijfers). 'sessionid=...' plakken werkt ook. Met een cookie mogen ID en wachtwoord leeg blijven.",
           "interval_hours": "Hoe vaak nieuwe items van Kidsnote worden opgehaald. Standaard 24, minimaal 6, maximaal 168 (een week). Korter dan 6 uur kan niet, om de Kidsnote-servers te ontzien. Bijv. 12",
           "child_ids": "Alleen invullen om een deel van je kinderen op te slaan. Leeg slaat alle kinderen van het account op. De ID van een kind is de naam van de cijfermap in de map 'children' van het archief, na de eerste back-up. Bijv. 1234567, of 1234567, 2345678 voor twee kinderen.",
           "archive_dir": "Leeg slaat op in /config/.storage/kr_kidsnote_kit/archive (foto's komen dan in de Home Assistant-back-ups en maken die groter). Bij veel foto's is een map onder /media beter, bijv. /media/kidsnote. Alleen mappen onder /config, /media of /share zijn toegestaan. Met een bestaande archiefmap kun je die ook zonder Kidsnote-login bekijken.",
