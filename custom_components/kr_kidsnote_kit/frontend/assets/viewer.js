@@ -843,6 +843,7 @@ async function renderList(kind, params, signal) {
     q: params.get("q") || "",
     owner: params.get("owner") || "",
     month: params.get("month") || "",
+    scope: params.get("scope") === "all" ? "all" : "recent",
     video: params.get("video") === "1" ? "1" : "",
   };
   const page = Math.max(Number(params.get("page")) || 1, 1);
@@ -867,7 +868,12 @@ async function renderList(kind, params, signal) {
     })),
   ], filters.owner);
   const month = element("select");
-  fillSelect(month, [{ id: "", name: "모든 달" }, ...data.months.map(day => ({ id: day, name: day }))], filters.month);
+  fillSelect(month, [
+    { id: "", name: "최근 한 달" },
+    { id: "all", name: "전체 기간" },
+    ...[...new Set([...data.months, ...(filters.month ? [filters.month] : [])])]
+      .map(day => ({ id: day, name: day })),
+  ], filters.month || (filters.scope === "all" ? "all" : ""));
   let videoOnly = null;
   if (videoFilterKinds.has(kind)) {
     videoOnly = element("input");
@@ -878,7 +884,8 @@ async function renderList(kind, params, signal) {
   const refine = () => goList(kind, {
     q: search.value.trim(),
     owner: owner.value,
-    month: month.value,
+    month: month.value === "all" ? "" : month.value,
+    scope: month.value === "all" ? "all" : "",
     video: videoOnly && videoOnly.checked ? "1" : "",
   });
   const row = element("div", "filters");
@@ -901,7 +908,8 @@ async function renderList(kind, params, signal) {
 
   const fragment = document.createDocumentFragment();
   const countLine = element("div", "result-line");
-  countLine.append(element("p", "result-count", data.total + "건"));
+  const dateRange = data.date_range ? " · " + data.date_range.from + " ~ " + data.date_range.to : "";
+  countLine.append(element("p", "result-count", data.total + "건" + dateRange));
   fragment.append(element("h2", "", labels[kind]), row, countLine);
   if (data.items.length) {
     const grid = element("div", "grid");
@@ -909,10 +917,12 @@ async function renderList(kind, params, signal) {
     fragment.append(grid);
   } else {
     const optionalMenus = new Set(["schedules", "medications", "return_homes", "temperatures"]);
-    const hasFilter = Object.values(filters).some(Boolean);
+    const hasFilter = Boolean(filters.q || filters.owner || filters.month || filters.video);
     let emptyText;
     if (hasFilter) {
       emptyText = "조건에 맞는 기록이 없습니다.";
+    } else if (data.date_range && (data.status.last_success_at || data.months.length)) {
+      emptyText = "최근 한 달에 기록이 없습니다. 날짜에서 이전 달이나 전체 기간을 선택해 보세요.";
     } else if (data.status.last_success_at || data.total) {
       emptyText = optionalMenus.has(kind)
         ? "저장된 " + labels[kind] + " 기록이 없습니다. 이용 중인 원에서 해당 메뉴를 사용하지 않거나 등록된 기록이 없을 수 있습니다."

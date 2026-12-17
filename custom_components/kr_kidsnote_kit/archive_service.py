@@ -7,6 +7,7 @@ import re
 import shutil
 import time
 import zipfile
+from calendar import monthrange
 from dataclasses import asdict
 from datetime import date, timedelta
 from functools import lru_cache
@@ -70,6 +71,7 @@ STATE_LOCK = Lock()
 STATS_LOCK = Lock()
 STORAGE_LOCK = Lock()
 STORAGE_TTL = 600
+CATALOG_TTL = 3600
 MEDIA_KINDS = (("albums", "앨범"), ("reports", "알림장"))
 ZIP_CHUNK = 1024 * 1024
 
@@ -333,6 +335,12 @@ def document(path: Path) -> str:
         except OSError:
             pass
     return ""
+
+
+def previous_month_day(day: date) -> date:
+    """Subtract one calendar month, clamping for shorter months."""
+    year, month = (day.year, day.month - 1) if day.month > 1 else (day.year - 1, 12)
+    return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
 def records(root: Path, kind: str):
@@ -780,6 +788,36 @@ class ArchiveService:
         self.root = root.resolve()
         self._stats_cache: dict[Any, Any] = {}
         self._storage_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._catalog_locks = {kind: Lock() for kind in GROUPS}
+        self._catalog_cache: dict[str, tuple[float, tuple, list, dict]] = {}
+
+    def _catalog_snapshot(self, kind: str, generation: tuple):
+        """Keep per-kind metadata in HA memory, not on the archive drive.
+
+        A backup completion changes the generation. The TTL also catches edits
+        made directly on disk, outside the backup worker.
+        """
+        with self._catalog_locks[kind]:
+            cached = self._catalog_cache.get(kind)
+            if cached and cached[1] == generation and time.monotonic() - cached[0] < CATALOG_TTL:
+                return cached[2], cached[3]
+            rows, names = [], {}
+            for key, path in records(self.root, kind):
+                try:
+                    st = path.stat()
+                except OSError:
+                    continue
+                record = summary(path, st.st_mtime_ns, st.st_size)
+                if not record:
+                    continue
+                group_id = key.split("/")[1]
+                if group_id not in names:
+                    profile = self.root / GROUPS[kind] / group_id / "profile.json"
+                    names[group_id] = plain(read_json(profile, self.root).get("name"))
+                rows.append((key, group_id, record))
+            rows.sort(key=lambda row: (row[2]["date"], row[0]), reverse=True)
+            self._catalog_cache[kind] = (time.monotonic(), generation, rows, names)
+            return rows, names
 
     def catalog(
         self,
@@ -790,70 +828,66 @@ class ArchiveService:
         month: str = "",
         only_video: bool = False,
         page: int = 1,
+        scope: str = "all",
+        today: date | None = None,
     ) -> dict[str, Any]:
-        if kind not in GROUPS or (owner and not ID_RE.fullmatch(owner)):
+        if (kind not in GROUPS or (owner and not ID_RE.fullmatch(owner))
+                or (month and not MONTH_RE.fullmatch(month)) or scope not in ("recent", "all")):
             raise ServiceError(400)
         query = q[:200].casefold().split()
         page = max(1, page)
-        items, owners, months = [], set(), set()
-        for key, path in records(self.root, kind):
-            try:
-                st = path.stat()
-            except OSError:
-                continue
-            record = summary(path, st.st_mtime_ns, st.st_size)
-            if not record:
-                continue
-            group_id = key.split("/")[1]
-            owners.add(group_id)
+        status = read_json(self.root / "status.json", self.root)
+        generation = (status.get("started_at"), status.get("finished_at"), status.get("state"))
+        rows, names = self._catalog_snapshot(kind, generation)
+        date_range = None
+        if scope == "recent" and not month:
+            # The range is recomputed on every request (including across midnight).
+            end_day = today or date.today()
+            date_range = (previous_month_day(end_day).isoformat(), end_day.isoformat())
+        matches, months = [], set()
+        for key, group_id, record in rows:
             if owner and owner != group_id:
                 continue
-            if record["date"]:
-                months.add(record["date"][:7])
-            if only_video and not record["has_video"]:
+            day = record["date"]
+            if day:
+                months.add(day[:7])
+            if month and not day.startswith(month):
                 continue
-            if month and not record["date"].startswith(month):
+            if date_range:
+                # Temperature archives are one bundle per calendar month.
+                # Include a bundle that overlaps the window, even when its
+                # synthetic first-of-month date precedes the cutoff.
+                if kind == "temperatures":
+                    if not (date_range[0][:7] <= day[:7] <= date_range[1][:7]):
+                        continue
+                elif not (date_range[0] <= day <= date_range[1]):
+                    continue
+            if only_video and not record["has_video"]:
                 continue
             if query and not all(word in record["search"] for word in query):
                 if not record["doc_files"]:
                     continue
-                combined = (
-                    record["search"]
-                    + "\n"
-                    + "\n".join(document(p) for p in record["doc_files"]).casefold()
-                )
+                combined = record["search"] + "\n" + "\n".join(
+                    document(p) for p in record["doc_files"]
+                ).casefold()
                 if not all(word in combined for word in query):
                     continue
-            items.append(
-                {
-                    "key": key,
-                    **{
-                        field: value
-                        for field, value in record.items()
-                        if field not in ("search", "doc_files")
-                    },
-                }
-            )
-        items.sort(key=lambda item: (item["date"], item["key"]), reverse=True)
-        filters = [
-            {
-                "id": value,
-                "name": plain(
-                    read_json(self.root / GROUPS[kind] / value / "profile.json", self.root).get(
-                        "name"
-                    )
-                ),
-            }
-            for value in sorted(owners)
+            matches.append((key, record))
+        items = [
+            {"key": key, **{field: value for field, value in record.items()
+                            if field not in ("search", "doc_files")}}
+            for key, record in matches[(page - 1) * 12 : page * 12]
         ]
-        status = read_json(self.root / "status.json", self.root)
-        return {
-            "items": items[(page - 1) * 12 : page * 12],
-            "total": len(items),
-            "owners": filters,
+        result = {
+            "items": items,
+            "total": len(matches),
+            "owners": [{"id": value, "name": names[value]} for value in sorted(names)],
             "months": sorted(months, reverse=True),
             "status": status,
         }
+        if date_range:
+            result["date_range"] = {"from": date_range[0], "to": date_range[1]}
+        return result
 
     def get_item(self, key: str) -> dict[str, Any]:
         path = meta_path(self.root, key)

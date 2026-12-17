@@ -243,3 +243,70 @@ def test_viewer_never_sends_unauthenticated_api_requests() -> None:
     assert "refreshAccessToken" in panel
     assert "visibilitychange" in panel
     assert "clearInterval" in panel
+
+
+@pytest.mark.parametrize("kind", ["reports", "albums", "notices", "menus", "schedules",
+                                  "medications", "return_homes", "temperatures"])
+def test_catalog_rolling_month_across_month_boundary(tmp_path, kind):
+    svc_mod = _load_pkg_module("archive_service")
+    archive = svc_mod.ArchiveService(tmp_path)
+    expected = []
+    for n, day in enumerate(["2026-11-30", "2026-12-01", "2026-12-31", "2027-01-01",
+                             "2027-01-02"], 1):
+        if kind == "temperatures":
+            # The monthly bundle is published with a synthetic first-of-month date.
+            if day[-2:] != "01" and day != "2026-11-30":
+                continue
+            key = day[:7]
+            measured_day = key + "-01"
+        else:
+            key = day if kind == "menus" else (day + "_1" if kind == "schedules" else str(n))
+            measured_day = day
+        path = tmp_path / svc_mod.GROUPS[kind] / "11" / kind / key / "meta.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"date_written": measured_day, "title": "기록"}))
+        if "2026-12-01" <= day <= "2027-01-01":
+            expected.append(measured_day)
+    before = {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*.json")}
+    result = archive.catalog(kind=kind, scope="recent", today=date(2027,1,1))
+    assert result["date_range"] == {"from": "2026-12-01", "to": "2027-01-01"}
+    assert [row["date"] for row in result["items"]] == expected[::-1]
+    assert "2026-11" in result["months"]
+    assert archive.catalog(kind=kind, month="2026-11", scope="recent",
+                           today=date(2027,1,1))["total"] == 1
+    assert archive.catalog(kind=kind, scope="all")["total"] == len(before)
+    assert {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*.json")} == before
+
+
+def test_catalog_cache_reuse_and_sync_invalidation(tmp_path, monkeypatch):
+    svc_mod = _load_pkg_module("archive_service")
+    archive = svc_mod.ArchiveService(tmp_path)
+    original = svc_mod.records
+    scans = []
+
+    def count(root, kind):
+        scans.append(kind)
+        return original(root, kind)
+
+    monkeypatch.setattr(svc_mod, "records", count)
+    for day in [date(2024, 3, 31), date(2024, 4, 1)]:
+        result = archive.catalog(kind="reports", scope="recent", today=day)
+        assert result["date_range"]["to"] == day.isoformat()
+        assert result["date_range"]["from"] == (
+            "2024-02-29" if day.month == 3 else "2024-03-01"
+        )
+    archive.catalog(kind="reports", scope="all")
+    assert scans == ["reports"]
+    (tmp_path / "status.json").write_text(json.dumps({"finished_at": "next", "state": "success"}))
+    archive.catalog(kind="reports", scope="recent")
+    assert scans == ["reports", "reports"]
+
+
+def test_recent_temperature_bundle_overlaps_cutoff(tmp_path):
+    svc_mod = _load_pkg_module("archive_service")
+    folder = tmp_path / "children" / "11" / "temperatures" / "2026-11"
+    folder.mkdir(parents=True)
+    (folder / "meta.json").write_text(json.dumps({"date_written": "2026-11-01"}))
+    assert svc_mod.ArchiveService(tmp_path).catalog(
+        kind="temperatures", scope="recent", today=date(2026,12,17)
+    )["total"] == 1

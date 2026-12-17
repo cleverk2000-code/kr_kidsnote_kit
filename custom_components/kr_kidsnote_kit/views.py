@@ -10,6 +10,7 @@ from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .archive_service import (
     ID_RE,
@@ -156,6 +157,8 @@ class KidsnoteCatalogView(HomeAssistantView):
                     month=q.get("month", ""),
                     only_video=q.get("video", "").lower() in ("1", "true"),
                     page=page,
+                    scope=q.get("scope", "all"),
+                    today=dt_util.now().date(),
                 )
             )
             return _json_resp(data)

@@ -14,6 +14,13 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=redchupa&repository=kr_kidsnote_kit&category=integration)
 
+## 포크 설치 및 보관함 조회
+
+- 포크: [cleverk2000-code/kr_kidsnote_kit](https://github.com/cleverk2000-code/kr_kidsnote_kit). 원본: [redchupa/kr_kidsnote_kit](https://github.com/redchupa/kr_kidsnote_kit) (AGPL-3.0).
+- 목록 탭은 Home Assistant 날짜 기준으로 오늘부터 한 달 전까지 기본 표시합니다. **날짜 → 전체 기간** 또는 특정 월로 과거 기록을 조회할 수 있습니다. 월 단위 체온 기록은 기간과 겹치는 월 묶음을 표시합니다.
+- 첫 조회에서는 목록을 만들고, 이후 같은 탭은 메모리에 있는 목록을 재사용합니다. 백업 결과가 바뀌거나 캐시가 만료되면 다시 읽습니다. 보관함 원본·백업 범위·로그인·경로 설정은 변경하지 않습니다.
+- 이미 설치했다면 HACS에서 포크의 릴리스를 내려받아 업데이트하고 Home Assistant를 한 번 재시작하세요. 같은 `kr_kidsnote_kit` 통합을 덮어쓰므로 **설정 → 기기 및 서비스의 기존 통합 항목은 삭제하거나 다시 추가하지 마세요.** 아래 원본 설치 안내는 신규 설치용입니다.
+
 ## 주요 기능
 
 - 8가지 키즈노트 기록(알림장, 앨범, 공지사항, 식단표, 일정표, 투약의뢰서, 귀가동의서, 체온기록)과 원본 사진·영상·문서 첨부파일을 로컬에 영구 보관합니다.

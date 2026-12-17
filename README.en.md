@@ -14,6 +14,10 @@ No separate Docker add-on is required. All features from the `kidsnote-ha-backup
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=redchupa&repository=kr_kidsnote_kit&category=integration)
 
+## Fork: archive browsing
+
+The catalog starts with a rolling calendar month, using Home Assistant's date. Select **All time** (전체 기간) or a specific month to browse older records. This does not change stored files or the backup window. Existing users of the fork should update its HACS release and restart Home Assistant without removing the existing integration entry. Upstream: [redchupa/kr_kidsnote_kit](https://github.com/redchupa/kr_kidsnote_kit) (AGPL-3.0).
+
 ## Features
 
 - Archives all 8 Kidsnote collections (reports, albums, notices, menus, schedules, medication requests, return-home consents, temperature logs) along with original photos, videos, and attached documents.
