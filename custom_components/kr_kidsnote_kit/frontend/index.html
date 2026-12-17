@@ -4,17 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>키즈노트 보관함</title>
-  <link rel="stylesheet" href="./assets/viewer.css">
-  <script defer src="./assets/viewer.js?v=1.0.18"></script>
+  <link rel="stylesheet" href="./assets/viewer.css?v=1.0.19">
+  <script defer src="./assets/viewer.js?v=1.0.19"></script>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
   <header class="masthead shell">
     <div class="masthead-bar">
       <div class="masthead-brand">
-        <h1 id="archive-title">키즈노트 보관함</h1>
+        <div class="masthead-title">
+          <a id="ha-sidebar" class="sidebar-toggle" href="/" target="_parent" aria-label="Home Assistant 사이드바" title="Home Assistant 사이드바">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </a>
+          <h1 id="archive-title">키즈노트 보관함</h1>
+        </div>
         <p id="backup-status" aria-live="polite"></p>
       </div>
+    </div>
+    <div class="masthead-toolbar">
+      <div id="context-filters" class="context-filters" aria-label="보관함 필터"></div>
       <div class="masthead-actions">
         <button type="button" id="open-files" class="action-btn" aria-haspopup="dialog" title="저장 위치 · 사용량 · 사진·영상 월별로 받기">
           <span aria-hidden="true">💾</span>

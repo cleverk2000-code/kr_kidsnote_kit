@@ -359,22 +359,37 @@ def summary(path: Path, mtime: int, size: int) -> dict[str, Any] | None:
     item = read_json(path)
     if not item:
         return None
+    return record_summary(item, path)
+
+
+def record_summary(item: dict[str, Any], path: Path, *, check_media: bool = True) -> dict[str, Any]:
+    def files(entry):
+        if check_media:
+            yield from attachments(entry, path.parent)
+            return
+        # The viewer may read thousands of catalog entries. Validate actual
+        # paths when serving media, not during a catalog scan.
+        for asset in entry.get("_local_attachments") or []:
+            name = asset.get("file") if isinstance(asset, dict) else None
+            if isinstance(name, str) and FILENAME_RE.fullmatch(name):
+                yield path.parent / name, ""
+
     text = body(item)
     title = plain(item.get("title"))
     day = date_of(item)
     cover = next(
-        (p.name for p, _ in attachments(item, path.parent) if p.suffix.lower() in IMAGE_MIMES),
+        (p.name for p, _ in files(item) if p.suffix.lower() in IMAGE_MIMES),
         "",
     )
     has_video = any(
         p.suffix.lower() in VIDEO_MIMES
         for entry in (item, *comments(item))
-        for p, _ in attachments(entry, path.parent)
+        for p, _ in files(entry)
     )
     doc_files = tuple(
         p
         for entry in (item, *comments(item))
-        for p, _ in attachments(entry, path.parent)
+        for p, _ in files(entry)
         if doc_text.can_extract(p.name)
     )
     menu = "\n".join(plain(item.get(key)) for key in MENU_LABELS)
@@ -404,13 +419,15 @@ def summary(path: Path, mtime: int, size: int) -> dict[str, Any] | None:
     }
 
 
-def make_board(root: Path) -> dict[str, Any]:
-    today = supplies.today_kst()
+def make_board(root: Path, archived=None, *, today=None, request_from=None) -> dict[str, Any]:
+    today = today or supplies.today_kst()
     oldest = today - timedelta(days=supplies.EVENT_LOOKBACK_DAYS)
+    if request_from is not None:
+        oldest = min(oldest, request_from)
     posts = []
     for kind, label in (("reports", "알림장"), ("notices", "공지")):
-        for key, path in records(root, kind):
-            item = read_json(path, root)
+        inputs = ((key, path, read_json(path, root)) for key, path in records(root, kind)) if archived is None else archived(kind)
+        for key, path, item in inputs:
             day = date_of(item)
             if day is None or day < oldest or day > today:
                 continue
@@ -431,15 +448,15 @@ def make_board(root: Path) -> dict[str, Any]:
                         posts.append(
                             supplies.Post(f"첨부 · {name}", item_id, entry_date, extracted, title, key)
                         )
-    return asdict(supplies.build_board(posts, today=today))
+    return asdict(supplies.build_board(posts, today=today, request_from=request_from))
 
 
 def serialize_asset(path: Path, name: str) -> dict[str, str]:
     return {**asset_summary(path, name), "text": document(path)}
 
 
-def serialize_board(root: Path) -> dict[str, Any]:
-    data = make_board(root)
+def serialize_board(root: Path, archived=None, **options) -> dict[str, Any]:
+    data = make_board(root, archived, **options)
     data["today"] = data["today"].isoformat()
     for entry in data["events"] + data["requests"]:
         for key in ("start", "end", "posted"):

@@ -85,6 +85,9 @@ setInterval(_refreshMediaToken, 10 * 60 * 1000);
 
 const main = document.querySelector("main");
 const tabs = [...document.querySelectorAll(".tabs a")];
+const contextFilters = document.querySelector("#context-filters");
+const selection = { child: "", center: "", month: "", scope: "" };
+let projectionOptions = new Map();
 const labels = {
   reports: "알림장", albums: "앨범", notices: "공지", menus: "식단",
   schedules: "일정표", medications: "투약의뢰서", return_homes: "귀가동의서", temperatures: "체온기록",
@@ -190,6 +193,22 @@ async function get(endpoint, query, signal) {
   const response = await _authFetch(API_BASE + "/" + endpoint + qs, { signal });
   if (!response.ok) throw new Error("Could not load " + endpoint);
   return response.json();
+}
+
+async function getProjection(query, signal) {
+  if (!_mediaToken) await _refreshMediaToken();
+  const url = API_BASE + "/viewer?" + new URLSearchParams(query);
+  const started = Date.now();
+  while (!signal.aborted) {
+    const response = await _authFetch(url, { signal });
+    if (response.status !== 202) {
+      if (!response.ok) throw new Error("Could not load viewer");
+      return response.json();
+    }
+    if (Date.now() - started > 120000) throw new Error("Archive index is taking too long");
+    await new Promise(resolve => setTimeout(resolve, 700));
+  }
+  throw new DOMException("Cancelled", "AbortError");
 }
 
 async function post(endpoint, payload) {
@@ -814,6 +833,84 @@ function goList(kind, params) {
   location.hash = kind + (query.size ? "?" + query : "");
 }
 
+function addIdentity(target, item) {
+  const center = item.center_name || (item.center_id ? "기관 " + item.center_id : "기관 미확인");
+  const children = item.child_names?.length ? item.child_names.join(", ") : "자녀 미확인";
+  target.append(element("span", "post-identity", center + " · " + children));
+}
+
+function readSelection(params) {
+  return { child: params.get("child") || params.get("owner") || "",
+    center: params.get("center") || "", month: params.get("month") || "",
+    scope: params.get("scope") === "all" ? "all" : "" };
+}
+
+function showFilters(kind, data, params) {
+  const selected = readSelection(params);
+  const isCalendar = kind === "calendar", isStats = kind === "stats";
+  if (isStats) selected.child = data.owner;
+  const child = element("select"), center = element("select"), dateSelect = element("select");
+  const children = (data.children || []).filter(o =>
+    !selected.center || o.id === selected.child || o.centers.includes(selected.center));
+  const assigned = (data.children || []).find(o => o.id === selected.child)?.centers || [];
+  const centers = (data.centers || []).filter(o => !assigned.length || assigned.includes(o.id) || o.id === selected.center);
+  const options = (items, fallback, value) => [
+    ...items.map(o => ({ id: o.id, name: o.name || fallback + " " + o.id })),
+    ...(value && !items.some(o => o.id === value) ? [{ id: value, name: fallback + " " + value }] : []),
+  ];
+  fillSelect(child, [
+    ...(!isStats || !children.length ? [{ id: "", name: "모든 자녀" }] : []),
+    ...options(children, "자녀", selected.child),
+  ], selected.child);
+  fillSelect(center, [{ id: "", name: "모든 기관" }, ...options(centers, "기관", selected.center)], selected.center);
+  let availableDates;
+  if (isStats) availableDates = STAT_PERIOD_LIST;
+  else if (isCalendar) {
+    const base = (data.today || todayKst()).slice(0, 7);
+    const [year, month] = base.split("-").map(Number);
+    const values = Array.from({ length: 36 }, (_, i) => isoDay(year, month - 1 - i, 1).slice(0, 7));
+    const chosen = data.month;
+    availableDates = [...new Set([chosen, ...values])].sort().reverse().map(id => ({ id, name: id }));
+  } else availableDates = [
+    { id: "", name: "최근 한 달" }, { id: "all", name: "전체 기간" },
+    ...[...new Set([...(data.months || []), selected.month].filter(Boolean))].sort().reverse()
+      .map(id => ({ id, name: id })),
+  ];
+  fillSelect(dateSelect, availableDates, isStats ? data.days : isCalendar ? data.month : selected.month || selected.scope);
+  const refine = (changed) => {
+    const next = Object.fromEntries(params);
+    delete next.page;
+    delete next.owner;
+    next.child = child.value;
+    next.center = center.value;
+    const relationship = data.children?.find(o => o.id === next.child)?.centers || [];
+    if (relationship.length && next.center && !relationship.includes(next.center)) {
+      if (changed === "child") next.center = "";
+      else next.child = "";
+    }
+    next.month = isStats || dateSelect.value === "all" ? "" : dateSelect.value;
+    next.scope = !isCalendar && !isStats && dateSelect.value === "all" ? "all" : "";
+    if (isStats) { next.days = dateSelect.value; delete next.flag; }
+    if (isCalendar && changed === "date") delete next.day;
+    selection.child = next.child;
+    selection.center = next.center;
+    if (!isStats && !isCalendar && changed === "date") {
+      selection.month = next.month;
+      selection.scope = next.scope;
+    }
+    goList(kind, next);
+  };
+  child.addEventListener("change", () => refine("child"));
+  center.addEventListener("change", () => refine("center"));
+  dateSelect.addEventListener("change", () => refine("date"));
+  contextFilters.replaceChildren(field("자녀", child), field("기관", center), field(isStats ? "기간" : "날짜", dateSelect));
+}
+
+function publishFilters(kind, data, params) {
+  projectionOptions.set(kind, Object.fromEntries(["children", "centers", "owners", "owner", "days", "months", "today", "month"].map(key => [key, data[key]])));
+  showFilters(kind, data, params);
+}
+
 function card(item, kind) {
   const anchor = link("", "#item/" + item.key, "card");
   if (item.cover) {
@@ -824,9 +921,10 @@ function card(item, kind) {
     anchor.append(img);
   }
   const text = element("div", "card-content");
-  if (item.date || item.has_video) {
+  {
     const meta = element("div", "card-meta");
     if (item.date) meta.append(time(item.date));
+    addIdentity(meta, item);
     if (item.has_video) meta.append(element("span", "video-badge", "🎬 동영상"));
     text.append(meta);
   }
@@ -841,15 +939,15 @@ function card(item, kind) {
 async function renderList(kind, params, signal) {
   const filters = {
     q: params.get("q") || "",
-    owner: params.get("owner") || "",
-    month: params.get("month") || "",
+    ...readSelection(params),
     scope: params.get("scope") === "all" ? "all" : "recent",
     video: params.get("video") === "1" ? "1" : "",
   };
   const page = Math.max(Number(params.get("page")) || 1, 1);
-  if (childKinds.has(kind)) filesOwner = filters.owner;
-  const data = await get("catalog", { kind, ...filters, page }, signal);
+  if (childKinds.has(kind)) filesOwner = filters.child;
+  const data = await getProjection({ kind, ...filters, page }, signal);
   if (signal.aborted) return;
+  publishFilters(kind, data, params);
   setStatus(data.status);
   lastList = location.hash.slice(1) || kind;
 
@@ -858,22 +956,6 @@ async function renderList(kind, params, signal) {
   search.value = filters.q;
   search.maxLength = 200;
   search.placeholder = "제목, 본문, 댓글, 첨부문서";
-  const owner = element("select");
-  const ownerLabel = childKinds.has(kind) ? "자녀" : "기관";
-  fillSelect(owner, [
-    { id: "", name: "모든 " + ownerLabel },
-    ...data.owners.map(group => ({
-      id: group.id,
-      name: group.name ? group.name + " (ID " + group.id + ")" : ownerLabel + " ID " + group.id,
-    })),
-  ], filters.owner);
-  const month = element("select");
-  fillSelect(month, [
-    { id: "", name: "최근 한 달" },
-    { id: "all", name: "전체 기간" },
-    ...[...new Set([...data.months, ...(filters.month ? [filters.month] : [])])]
-      .map(day => ({ id: day, name: day })),
-  ], filters.month || (filters.scope === "all" ? "all" : ""));
   let videoOnly = null;
   if (videoFilterKinds.has(kind)) {
     videoOnly = element("input");
@@ -882,10 +964,8 @@ async function renderList(kind, params, signal) {
     videoOnly.checked = filters.video === "1";
   }
   const refine = () => goList(kind, {
+    ...filters,
     q: search.value.trim(),
-    owner: owner.value,
-    month: month.value === "all" ? "" : month.value,
-    scope: month.value === "all" ? "all" : "",
     video: videoOnly && videoOnly.checked ? "1" : "",
   });
   const row = element("div", "filters");
@@ -896,9 +976,7 @@ async function renderList(kind, params, signal) {
     }
   });
   const apply = button("검색", refine, "search-button");
-  owner.addEventListener("change", refine);
-  month.addEventListener("change", refine);
-  row.append(field("검색", search), apply, field(ownerLabel, owner), field("날짜", month));
+  row.append(field("검색", search), apply);
   if (videoOnly) {
     videoOnly.addEventListener("change", refine);
     const videoToggle = element("label", "video-filter");
@@ -917,7 +995,7 @@ async function renderList(kind, params, signal) {
     fragment.append(grid);
   } else {
     const optionalMenus = new Set(["schedules", "medications", "return_homes", "temperatures"]);
-    const hasFilter = Boolean(filters.q || filters.owner || filters.month || filters.video);
+    const hasFilter = Boolean(filters.q || filters.child || filters.center || filters.month || filters.video);
     let emptyText;
     if (hasFilter) {
       emptyText = "조건에 맞는 기록이 없습니다.";
@@ -993,7 +1071,7 @@ function section(title, content) {
 }
 
 async function renderItem(key, signal) {
-  const data = await get("item", { key }, signal);
+  const data = await getProjection({ kind: "item", key }, signal);
   if (signal.aborted) return;
   const kind = key.split("/")[0];
   const prior = lastList.split("?")[0];
@@ -1014,7 +1092,10 @@ async function renderItem(key, signal) {
   article.append(topbar);
 
   const heading = element("header", "entry-header");
-  if (data.date) heading.append(time(data.date));
+  const metadata = element("div", "card-meta");
+  if (data.date) metadata.append(time(data.date));
+  addIdentity(metadata, data);
+  heading.append(metadata);
   heading.append(element("h2", "", data.title || labels[kind]));
   if (data.author) heading.append(element("p", "", data.author));
   article.append(heading);
@@ -1070,10 +1151,12 @@ function supplyId(entry) {
   return (entry.page_id || String(entry.item_id)) + "|" + entry.text.slice(0, 200);
 }
 
-async function renderSupplies(signal) {
-  const data = await get("board", {}, signal);
+async function renderSupplies(params, signal) {
+  const filters = readSelection(params);
+  const data = await getProjection({ kind: "supplies", ...filters, scope: filters.scope || "recent" }, signal);
   if (signal.aborted) return;
-  lastList = "supplies";
+  publishFilters("supplies", data, params);
+  lastList = location.hash.slice(1) || "supplies";
   const checkedSet = new Set(data.checked || []);
 
   const container = element("div");
@@ -1106,7 +1189,7 @@ async function renderSupplies(signal) {
 
     const nodes = [element("h2", "section-heading", labels.supplies), toolbar];
     if (!total) {
-      nodes.push(message("최근 30일간 확인된 준비물 요청이 없습니다."));
+      nodes.push(message("선택한 조건에 해당하는 준비물 요청이 없습니다."));
     } else if (!visible.length) {
       nodes.push(message("모든 준비물을 챙겼습니다! 🎉"));
     } else {
@@ -1135,7 +1218,9 @@ async function renderSupplies(signal) {
         });
         const bodyNode = element("div", "supply-body");
         const meta = element("div", "supply-meta");
-        meta.append(time(entry.posted), element("span", "kind-badge", entry.source));
+        meta.append(time(entry.posted));
+        addIdentity(meta, entry);
+        meta.append(element("span", "kind-badge", entry.source));
         bodyNode.append(meta, link(entry.text, "#item/" + entry.page_id, "supply-link"));
         row.append(box, bodyNode);
         nodes.push(row);
@@ -1157,7 +1242,9 @@ function boardEntry(entry) {
   } else {
     node.append(time(entry.start || entry.posted));
   }
-  node.append(element("p", "excerpt", entry.source), link(entry.text, "#item/" + entry.page_id));
+  const identity = element("div", "card-meta");
+  addIdentity(identity, entry);
+  node.append(identity, element("p", "excerpt", entry.source), link(entry.text, "#item/" + entry.page_id));
   return node;
 }
 
@@ -1173,8 +1260,8 @@ function dayRecordCard(rec) {
   const bodyNode = element("div", "day-record-body");
   const meta = element("div", "day-record-meta");
   meta.append(element("span", "kind-badge", labels[rec.kind] || rec.kind));
-  if (rec.owner_name) meta.append(element("span", "", rec.owner_name));
   if (rec.date) meta.append(time(rec.date));
+  addIdentity(meta, rec);
   bodyNode.append(meta, element("div", "day-record-title", rec.title || labels[rec.kind]));
   if (rec.excerpt && rec.excerpt !== rec.title) {
     bodyNode.append(element("div", "day-record-excerpt", rec.excerpt));
@@ -1193,14 +1280,12 @@ function pad2(n) {
 
 async function renderCalendar(params, signal) {
   const initialMonth = params.get("month") || "";
-  const ownerFilter = params.get("owner") || "";
+  const { child: ownerFilter, center } = readSelection(params);
   let selectedDay = params.get("day") || "";
 
-  const data = await get("calendar", {
-    ...(initialMonth ? { month: initialMonth } : {}),
-    ...(ownerFilter ? { owner: ownerFilter } : {}),
-  }, signal);
+  const data = await getProjection({ kind: "calendar", month: initialMonth, child: ownerFilter, center }, signal);
   if (signal.aborted) return;
+  publishFilters("calendar", data, params);
 
   const [year, monthNum] = data.month.split("-").map(Number);
   const monthIndex = monthNum - 1;
@@ -1210,7 +1295,8 @@ async function renderCalendar(params, signal) {
     const q = new URLSearchParams();
     if (nextMonth) q.set("month", nextMonth);
     if (nextDay) q.set("day", nextDay);
-    if (nextOwner) q.set("owner", nextOwner);
+    if (nextOwner) q.set("child", nextOwner);
+    if (center) q.set("center", center);
     lastList = "calendar" + (q.size ? "?" + q : "");
     return "#" + lastList;
   }
@@ -1228,19 +1314,6 @@ async function renderCalendar(params, signal) {
     legend.append(item);
   }
   controls.append(legend);
-
-  if (data.owners.length > 1) {
-    const ownerSelect = element("select");
-    ownerSelect.setAttribute("aria-label", "자녀 필터");
-    fillSelect(ownerSelect, [
-      { id: "", name: "모든 자녀" },
-      ...data.owners.map(o => ({ id: o.id, name: o.name || ("자녀 ID " + o.id) })),
-    ], ownerFilter);
-    ownerSelect.addEventListener("change", () => {
-      location.hash = updateHash(data.month, selectedDay, ownerSelect.value);
-    });
-    controls.append(ownerSelect);
-  }
 
   const wrapper = element("div", "calendar-layout");
   const grid = element("section", "calendar");
@@ -1883,15 +1956,17 @@ function guideSection() {
 }
 
 async function renderStats(params, signal) {
-  const owner = params.get("owner") || "";
+  const { child, center } = readSelection(params);
   const days = params.get("days") || "90";
-  const data = await get("stats", { ...(owner ? { owner } : {}), days }, signal);
+  const data = await getProjection({ kind: "stats", child, center, days }, signal);
   if (signal.aborted) return;
+  publishFilters("stats", data, params);
 
   const state = { filter: params.get("flag") || "", reviewed: new Set(data.reviewed || []) };
   function hashFor(nextOwner, nextDays, nextFlag) {
     const q = new URLSearchParams();
-    if (nextOwner) q.set("owner", nextOwner);
+    if (nextOwner) q.set("child", nextOwner);
+    if (center) q.set("center", center);
     if (nextDays && nextDays !== "90") q.set("days", nextDays);
     if (nextFlag) q.set("flag", nextFlag);
     return "stats" + (q.size ? "?" + q : "");
@@ -1906,18 +1981,6 @@ async function renderStats(params, signal) {
   nodes.push(element("p", "stat-intro",
     "알림장과 집에서 남긴 기록을 모아, 아이의 작은 변화를 놓치지 않도록 돕는 곳이에요. " +
     "여기 보이는 내용은 참고 자료일 뿐 선생님을 평가하는 기준이 아니에요. 궁금한 점이 생기면 선생님께 편하게 여쭤보세요."));
-
-  const controls = element("div", "filters stat-filters");
-  const ownerSelect = element("select");
-  fillSelect(ownerSelect, data.owners, data.owner);
-  const periodSelect = element("select");
-  fillSelect(periodSelect, STAT_PERIOD_LIST, data.days);
-  const go = () => { location.hash = hashFor(ownerSelect.value, periodSelect.value, ""); };
-  ownerSelect.addEventListener("change", go);
-  periodSelect.addEventListener("change", go);
-  if (data.owners.length > 1) controls.append(field("아이", ownerSelect));
-  controls.append(field("기간", periodSelect));
-  nodes.push(controls);
 
   if (!data.owner) {
     nodes.push(message("아직 백업된 알림장이 없어요. 백업이 끝나면 이곳에서 볼 수 있어요."), guideSection());
@@ -1971,17 +2034,29 @@ async function render(moveFocus = true) {
     if (tab.hash === "#" + kind) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
+  const params = new URLSearchParams(query);
+  const cached = projectionOptions.get(kind);
+  if (key || !cached) contextFilters.replaceChildren();
+  else showFilters(kind, cached, params);
   main.setAttribute("aria-busy", "true");
+  const loading = message(labels[kind] + " 불러오는 중…");
+  loading.setAttribute("role", "status");
+  main.replaceChildren(element("h2", "", labels[kind]), loading);
+  if (moveFocus) window.scrollTo(0, 0);
+  const timeout = setTimeout(() => {
+    if (!signal.aborted) loading.textContent = "저장된 목록을 확인하는 중입니다. 처음 열 때는 시간이 더 걸릴 수 있습니다.";
+  }, 1800);
   try {
     if (key) await renderItem(key, signal);
-    else if (catalogKinds.has(kind)) await renderList(kind, new URLSearchParams(query), signal);
-    else if (kind === "supplies") await renderSupplies(signal);
-    else if (kind === "stats") await renderStats(new URLSearchParams(query), signal);
-    else await renderCalendar(new URLSearchParams(query), signal);
+    else if (catalogKinds.has(kind)) await renderList(kind, params, signal);
+    else if (kind === "supplies") await renderSupplies(params, signal);
+    else if (kind === "stats") await renderStats(params, signal);
+    else await renderCalendar(params, signal);
   } catch (error) {
     if (signal.aborted) return;
     main.replaceChildren(message("보관함을 불러오지 못했습니다."), button("다시 불러오기", () => render()));
   } finally {
+    clearTimeout(timeout);
     if (!signal.aborted) {
       main.setAttribute("aria-busy", "false");
       if (moveFocus) {
@@ -2003,6 +2078,20 @@ document.querySelector("#backup-now").addEventListener("click", triggerManualBac
 document.querySelector(".skip").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
+});
+for (const tab of tabs) {
+  tab.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const kind = tab.hash.slice(1);
+    goList(kind, (kind === "stats" || kind === "calendar")
+      ? { child: selection.child, center: selection.center } : selection);
+  });
+}
+document.querySelector("#ha-sidebar").addEventListener("click", event => {
+  if (window.parent === window) return;
+  event.preventDefault();
+  window.parent.postMessage({ type: "kr-kidsnote-toggle-sidebar" }, window.location.origin);
 });
 window.addEventListener("hashchange", () => render());
 
