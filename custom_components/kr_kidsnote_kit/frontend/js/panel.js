@@ -11,7 +11,11 @@ if (!customElements.get('kr-kidsnote-kit-panel')) {
       this._iframe.style.cssText = 'width:100%;height:100%;border:0;display:block;';
       this._iframe.setAttribute('title', 'KR Kidsnote Kit');
       this._onMessage = (ev) => {
-        if (ev.origin !== window.location.origin) return;
+        if (ev.origin !== window.location.origin || ev.source !== this._iframe?.contentWindow) return;
+        if (ev.data?.type === 'kr-kidsnote-toggle-sidebar') {
+          this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
+          return;
+        }
         if (ev.data && (ev.data.type === 'kr-kidsnote-ready' ||
             ev.data.type === 'kr-kidsnote-token-request')) {
           this._pushAuth();
@@ -37,6 +41,7 @@ if (!customElements.get('kr-kidsnote-kit-panel')) {
       if (this._onVisible) {
         document.removeEventListener('visibilitychange', this._onVisible);
       }
+      this._iframe?.remove();
       this._initialized = false;
     }
     set hass(hass) {
