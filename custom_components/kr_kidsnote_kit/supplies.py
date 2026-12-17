@@ -247,16 +247,17 @@ def event_lines(text: str, posted: date, title: str = "") -> list[tuple[date, da
 
 # ------------------------------------------------------------------ board
 
-def build_board(posts: list[Post], today: date | None = None) -> Board:
+def build_board(posts: list[Post], today: date | None = None, *, request_from: date | None = None) -> Board:
     """Collect the 🎒 requests and 📅 upcoming events from ``posts``."""
     today = today or today_kst()
+    request_from = request_from if request_from is not None else today - timedelta(days=REQUEST_LOOKBACK_DAYS)
     board = Board(today=today)
     seen_req: set[tuple[str, str]] = set()
     seen_evt: set[tuple[date, date, str]] = set()
     for p in posts:
         if p.posted > today:
             continue
-        if p.posted >= today - timedelta(days=REQUEST_LOOKBACK_DAYS):
+        if p.posted >= request_from:
             for s in request_sentences(p.text)[:MAX_REQUESTS_PER_POST]:
                 key = (p.page_id or str(p.item_id), s)
                 if key not in seen_req:
