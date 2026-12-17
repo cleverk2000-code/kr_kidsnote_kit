@@ -133,6 +133,63 @@ class KidsnoteSettingsView(HomeAssistantView):
             return _json_resp({"error": str(exc)}, exc.status)
 
 
+class KidsnoteViewerView(HomeAssistantView):
+    """Panel-only read route; do not change legacy consumers or backup entities."""
+
+    url = f"{API_PREFIX}/viewer"
+    name = "api:kr_kidsnote_kit:viewer"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        from .viewer_archive import ViewerArchive
+
+        hass: HomeAssistant = request.app["hass"]
+        coord = _get_coordinator(hass)
+        if not coord:
+            return _json_resp({"error": "not_loaded"}, 503)
+        q = request.query
+        try:
+            page = min(max(int(q.get("page", "1")), 1), 100000)
+        except ValueError:
+            page = 1
+        state_key = f"{DOMAIN}_viewer_projection"
+        state = hass.data.get(state_key)
+        if state is None or state[0] is not coord:
+            state = (coord, ViewerArchive(coord.archive_root, hass.config.path(".storage", f"{DOMAIN}_viewer")), {})
+            hass.data[state_key] = state
+        _, projection, jobs = state
+        args = (
+            q.get("kind", "reports"), q.get("child", ""), q.get("center", ""),
+            q.get("month", ""), q.get("scope", "recent"), q.get("q", "")[:200],
+            q.get("video") == "1", page, q.get("days", "90"), dt_util.now().date(),
+            q.get("key", "")[:120],
+        )
+        job = jobs.get(args)
+        if job is None:
+            # At most one disk-heavy viewer operation. A rapid tab switch
+            # does not queue another NAS walk for each abandoned request.
+            if any(not future.done() for future in jobs.values()):
+                return _json_resp({"pending": True}, 202)
+            if len(jobs) >= 6:
+                jobs.pop(next(iter(jobs)))
+            job = asyncio.ensure_future(hass.async_add_executor_job(projection.query, *args))
+            # Observe failures even if the tab was closed during the scan.
+            job.add_done_callback(lambda future: None if future.cancelled() else future.exception())
+            jobs[args] = job
+        try:
+            data = await asyncio.wait_for(asyncio.shield(job), timeout=1.2)
+            jobs.pop(args, None)
+            return _json_resp(data)
+        except TimeoutError:
+            return _json_resp({"pending": True}, 202)
+        except ServiceError as exc:
+            jobs.pop(args, None)
+            return _json_resp({"error": str(exc)}, exc.status)
+        except Exception:
+            jobs.pop(args, None)
+            raise
+
+
 class KidsnoteCatalogView(HomeAssistantView):
     url = f"{API_PREFIX}/catalog"
     name = "api:kr_kidsnote_kit:catalog"
@@ -534,6 +591,7 @@ def async_register_views(hass: HomeAssistant) -> None:
         KidsnoteMediaTokenView,
         KidsnoteSettingsView,
         KidsnoteCatalogView,
+        KidsnoteViewerView,
         KidsnoteItemView,
         KidsnoteBoardView,
         KidsnoteSuppliesCheckView,
