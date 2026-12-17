@@ -37,7 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ) from err
     coordinator = KidsnoteCoordinator(hass, entry, archive_root)
     await coordinator.async_prepare_archive()
-    await coordinator.async_config_entry_first_refresh()
+    coordinator.async_set_updated_data(coordinator.startup_metrics())
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "coordinator": coordinator,
@@ -56,6 +56,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Start the background worker last: if anything above fails, setup is
     # retried and no orphaned worker thread is left talking to Kidsnote.
     await coordinator.async_start_worker()
+    # Large NAS scans can exceed HA's whole-startup deadline. The panel and
+    # backup state are ready; populate non-critical statistics off the startup path.
+    entry.async_create_background_task(hass, coordinator.async_refresh(), f'{DOMAIN}_archive_metrics')
     return True
 
 

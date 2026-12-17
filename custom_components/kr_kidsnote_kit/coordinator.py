@@ -338,9 +338,6 @@ class KidsnoteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _prepare_archive_sync(self) -> dict[str, Any]:
         self.archive_root.mkdir(parents=True, exist_ok=True)
-        for part in self.archive_root.rglob(".kidsnote-*.part"):
-            if part.is_file():
-                part.unlink(missing_ok=True)
         status_now = read_json(self.archive_root / "status.json", self.archive_root)
         prev_cooldown = status_now.get("retry_not_before")
         if type(prev_cooldown) in (float, int) and math.isfinite(prev_cooldown):
@@ -354,6 +351,10 @@ class KidsnoteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._initial_status = await self.hass.async_add_executor_job(
             self._prepare_archive_sync
         )
+
+    def startup_metrics(self) -> dict[str, Any]:
+        """Initialize the backup status without traversing the archive."""
+        return {"status": self._initial_status or {}}
 
     async def async_start_worker(self) -> None:
         if self._initial_status is None:
@@ -447,6 +448,11 @@ class KidsnoteCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         state = "failed"
         try:
             archive.check_stop()
+            # Remove interrupted temp downloads only just before a real sync.
+            for part in self.archive_root.rglob(".kidsnote-*.part"):
+                archive.check_stop()
+                if part.is_file():
+                    part.unlink(missing_ok=True)
             children = self._list_children(client, options)
             self._clear_auth_issue()
             selected = options["child_ids"]

@@ -310,3 +310,14 @@ def test_recent_temperature_bundle_overlaps_cutoff(tmp_path):
     assert svc_mod.ArchiveService(tmp_path).catalog(
         kind="temperatures", scope="recent", today=date(2026,12,17)
     )["total"] == 1
+
+def test_large_archive_catalog_not_blocking_home_assistant_startup():
+    entry = (CC / "__init__.py").read_text()
+    coordinator = (CC / "coordinator.py").read_text()
+    assert "await coordinator.async_config_entry_first_refresh()" not in entry
+    assert "coordinator.async_set_updated_data(coordinator.startup_metrics())" in entry
+    assert "entry.async_create_background_task(hass, coordinator.async_refresh()" in entry
+    prepare = coordinator.split("def _prepare_archive_sync", 1)[1].split("def async_start_worker", 1)[0]
+    assert "rglob" not in prepare
+    run = coordinator.split("def _run_once", 1)[1].split("def _worker_loop", 1)[0]
+    assert '.rglob(".kidsnote-*.part")' in run
