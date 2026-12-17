@@ -864,3 +864,26 @@ dialog.lightbox::backdrop { background: rgba(6, 8, 15, .92); }
   .entry { max-width: 100%; }
   .card, .comment, .fact, .gallery-photo-btn { break-inside: avoid; box-shadow: none !important; }
 }
+
+/* The shared controls stay above the tab strip instead of duplicating per tab. */
+.masthead-title, .masthead-toolbar, .context-filters {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.masthead-title h1 { min-width: 0; overflow-wrap: anywhere; }
+.sidebar-toggle { display: inline-grid; flex: 0 0 2.75rem; height: 2.75rem; place-items: center; border-radius: .7rem; color: inherit; }
+.sidebar-toggle:hover, .sidebar-toggle:focus-visible { background: var(--surface, transparent); outline: 2px solid currentColor; outline-offset: -2px; }
+.masthead-toolbar { align-items: flex-end; flex-wrap: wrap; margin-top: 1rem; }
+.masthead-toolbar .masthead-actions { flex: 0 0 auto; }
+.context-filters { flex: 1 1 22rem; min-width: 0; flex-wrap: wrap; align-items: flex-end; }
+.context-filters .field { flex: 1 1 6rem; min-width: 0; }
+.context-filters select { width: 100%; min-width: 0; }
+.context-filters:empty { display: none; }
+.post-identity { overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .masthead-toolbar .masthead-actions { margin-left: auto; }
+  .context-filters { flex-basis: 100%; }
+  .context-filters .field { flex-basis: 5rem; }
+}
+@media print { .masthead-toolbar, .sidebar-toggle { display: none !important; } }
