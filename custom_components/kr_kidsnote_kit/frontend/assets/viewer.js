@@ -117,6 +117,10 @@ let lastList = "reports";
 let currentSettings = { title: DEFAULT_TITLE, theme: "auto", default_tab: "reports" };
 let backupPollTimer = null;
 let backupWasRunning = false;
+let manualBackupRequest = false;
+let manualBackupPending = null;
+const MANUAL_BACKUP_GAP_MS = 15 * 60 * 1000; // UI only; the existing server controller is authoritative.
+const BACKUP_PENDING_STATUS_TIMEOUT_MS = 60 * 1000;
 let lastBackupInfo = null;
 let toastTimer = null;
 let hideCompletedSupplies = false;
@@ -297,8 +301,13 @@ function setStatus(status, running = false, progress = null, nextRun = 0) {
   const formatted = stamp ? new Intl.DateTimeFormat("ko", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul",
   }).format(new Date(stamp)) : "";
+  const next = !running && stamp && typeof nextRun === "number" && Number.isFinite(nextRun) && nextRun * 1000 > Date.now()
+    ? "다음 자동 동기화 예정 " + new Intl.DateTimeFormat("ko", {
+      dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul",
+    }).format(new Date(nextRun * 1000))
+    : "";
   document.querySelector("#backup-status").textContent =
-    [formatted ? "마지막 완료 " + formatted : "", state].filter(Boolean).join(" · ");
+    [formatted ? "마지막 완료 " + formatted : "", state, next].filter(Boolean).join(" · ");
 }
 
 // Photo downloads open only once a full backup has finished and none is running,
@@ -324,37 +333,39 @@ function updateFilesButton(info) {
   }
 }
 
+function manualBackupReadiness(info, now = Date.now()) {
+  if (!info?.can_trigger) return { ready: false, label: "지금 동기화", reason: "관리자만 키즈노트 서버 동기화를 요청할 수 있어요." };
+  if (manualBackupRequest || manualBackupPending) {
+    return { ready: false, label: "요청 중...", reason: "동기화 요청을 처리하고 있어요." };
+  }
+  if (info.running) return { ready: false, label: "동기화 중...", reason: "지금 서버 동기화가 진행 중이에요." };
+  const cooldown = info.cooldown_until * 1000;
+  if (cooldown > now) return {
+    ready: false, label: "서버 대기 중", retryAt: cooldown,
+    reason: "키즈노트 서버 보호 대기 중이에요. 약 " + Math.ceil((cooldown - now) / 60000) + "분 후 다시 시도할 수 있어요.",
+  };
+  if (!info.status?.last_success_at) return { ready: false, label: "첫 백업 대기 중", reason: "첫 자동 백업이 끝난 뒤 사용할 수 있어요." };
+  const readyAt = Date.parse(info.status?.finished_at) + MANUAL_BACKUP_GAP_MS;
+  if (readyAt > now) return {
+    ready: false, label: "동기화 대기 중", retryAt: readyAt,
+    reason: "최근 동기화가 끝난 뒤 약 " + Math.ceil((readyAt - now) / 60000) + "분 후 다시 시도할 수 있어요.",
+  };
+  return { ready: true, label: "지금 동기화", reason: "키즈노트 서버에서 새 알림장·사진·영상을 가져와요." };
+}
+
 function updateBackupButton(info) {
   lastBackupInfo = info;
   updateFilesButton(info);
   const btn = document.querySelector("#backup-now");
-  if (!btn) return;
   const group = document.querySelector("#backup-setting");
-  if (!info.can_trigger) {
-    if (group) group.hidden = true;
-    setStatus(info.status, info.running, info.progress, info.next_run);
-    return;
-  }
-  if (group) group.hidden = false;
-  btn.disabled = false;
-  const inCooldown = info.cooldown_until && info.cooldown_until * 1000 > Date.now();
-  const initialPending = !info.status?.last_success_at;
-  if (info.running) {
-    btn.classList.add("is-busy");
-    btn.setAttribute("aria-disabled", "true");
-    btn.textContent = "동기화 중...";
-  } else if (inCooldown) {
-    btn.classList.add("is-busy");
-    btn.setAttribute("aria-disabled", "true");
-    btn.textContent = "대기 중";
-  } else if (initialPending) {
-    btn.classList.add("is-busy");
-    btn.setAttribute("aria-disabled", "true");
-    btn.textContent = "첫 백업 대기 중";
-  } else {
-    btn.classList.remove("is-busy");
-    btn.removeAttribute("aria-disabled");
-    btn.textContent = "지금 동기화";
+  if (group) group.hidden = !info.can_trigger;
+  if (btn) {
+    const state = manualBackupReadiness(info);
+    btn.hidden = !info.can_trigger;
+    btn.disabled = !state.ready;
+    btn.classList.toggle("is-busy", !state.ready);
+    btn.textContent = state.label;
+    btn.title = state.reason;
   }
   setStatus(info.status, info.running, info.progress, info.next_run);
 }
@@ -362,60 +373,66 @@ function updateBackupButton(info) {
 async function pollBackupStatus() {
   try {
     const info = await get("backup/status", {});
+    const now = Date.now();
+    let completedQuickly = false;
+    if (info.running) {
+      backupWasRunning = true;
+      manualBackupPending = null;
+    } else if (manualBackupPending) {
+      const { before, requestedAt } = manualBackupPending;
+      const finished = info.status?.finished_at;
+      completedQuickly = Boolean(finished && finished !== before && Date.parse(finished) >= requestedAt - 2000);
+      if (completedQuickly) manualBackupPending = null;
+      else if (now - requestedAt >= BACKUP_PENDING_STATUS_TIMEOUT_MS) {
+        manualBackupPending = null;
+        showToast("요청은 접수되었지만 시작을 확인하지 못했어요. 백업 상태를 확인해 주세요.");
+      }
+    }
     updateBackupButton(info);
     clearTimeout(backupPollTimer);
     backupPollTimer = null;
-    if (info.running) {
-      backupWasRunning = true;
+    if (info.running || manualBackupPending) {
       backupPollTimer = setTimeout(pollBackupStatus, 3000);
-    } else if (backupWasRunning) {
+    } else if (backupWasRunning || completedQuickly) {
       backupWasRunning = false;
-      showToast("백업이 완료되었습니다.");
+      const state = info.status?.state;
+      showToast(state === "success"
+        ? "키즈노트 서버 동기화가 완료되었습니다."
+        : state === "partial" ? "동기화가 일부 완료되었습니다. 백업 상태를 확인해 주세요."
+        : "동기화가 정상 완료되지 않았어요. 백업 상태를 확인해 주세요.");
       render(false);
-    } else if (info.can_trigger && !info.status?.last_success_at) {
-      backupPollTimer = setTimeout(pollBackupStatus, 10000);
     }
-  } catch { /* ignore transient status errors */ }
+    if (!backupPollTimer && info.can_trigger) {
+      const state = manualBackupReadiness(info, now);
+      const next = [state.retryAt, info.next_run * 1000].filter(at => at > now);
+      if (next.length) backupPollTimer = setTimeout(pollBackupStatus, Math.min(2147483647, Math.max(1000, Math.min(...next) - now + 100)));
+      else if (!info.status?.last_success_at) backupPollTimer = setTimeout(pollBackupStatus, 10000);
+    }
+  } catch { // Preserve a pending/observed backup across brief local status failures.
+    if (manualBackupPending || backupWasRunning) {
+      clearTimeout(backupPollTimer);
+      backupPollTimer = setTimeout(pollBackupStatus, 5000);
+    }
+  }
 }
 
 async function triggerManualBackup() {
-  const info = lastBackupInfo;
-  if (info?.running) {
-    const phaseLabel = labels[info.progress?.phase] || "";
-    showToast(phaseLabel
-      ? "현재 " + phaseLabel + " 백업이 진행 중입니다. 완료될 때까지 기다려 주세요."
-      : "현재 백업이 진행 중입니다. 완료될 때까지 기다려 주세요.");
-    return;
-  }
-  if (info?.cooldown_until && info.cooldown_until * 1000 > Date.now()) {
-    const mins = Math.max(1, Math.ceil((info.cooldown_until * 1000 - Date.now()) / 60000));
-    showToast("키즈노트 서버 보호 대기 중입니다. 약 " + mins + "분 후에 다시 시도할 수 있습니다.");
-    return;
-  }
-  if (info && !info.status?.last_success_at) {
-    const when = info.next_run && info.next_run * 1000 > Date.now() ? formatKstTime(info.next_run) : "";
-    showToast(when
-      ? "첫 백업이 " + when + "경 자동으로 시작돼요. 첫 백업이 끝나면 지금 동기화를 쓸 수 있어요."
-      : "첫 백업이 끝나면 지금 동기화를 쓸 수 있어요.");
-    return;
-  }
-  const btn = document.querySelector("#backup-now");
-  btn.classList.add("is-busy");
-  btn.setAttribute("aria-disabled", "true");
-  btn.textContent = "요청 중...";
+  if (manualBackupRequest || !manualBackupReadiness(lastBackupInfo).ready) return;
+  const requestedAt = Date.now();
+  const before = lastBackupInfo.status?.finished_at;
+  manualBackupRequest = true;
+  updateBackupButton(lastBackupInfo);
   try {
     const result = await post("backup/trigger", {});
     showToast(result.data.message || (result.ok ? "동기화를 시작합니다." : "동기화를 시작할 수 없습니다."));
-    if (result.ok) {
-      backupWasRunning = true;
-      clearTimeout(backupPollTimer);
-      backupPollTimer = setTimeout(pollBackupStatus, 1500);
-      btn.textContent = "동기화 중...";
-    } else {
-      pollBackupStatus();
+    if (result.ok && result.data.accepted === true) {
+      manualBackupPending = { before, requestedAt };
     }
   } catch {
     showToast("백업 요청에 실패했습니다.");
+  } finally {
+    manualBackupRequest = false;
+    updateBackupButton(lastBackupInfo);
     pollBackupStatus();
   }
 }
@@ -948,7 +965,7 @@ async function renderList(kind, params, signal) {
   const data = await getProjection({ kind, ...filters, page }, signal);
   if (signal.aborted) return;
   publishFilters(kind, data, params);
-  setStatus(data.status);
+  if (!lastBackupInfo) setStatus(data.status);
   lastList = location.hash.slice(1) || kind;
 
   const search = element("input");

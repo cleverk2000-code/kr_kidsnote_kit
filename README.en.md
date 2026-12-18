@@ -92,3 +92,7 @@ This code includes **server-protection logic** (request pacing, delays, cooldown
 Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
 AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (AGPL-3.0: modified or network-hosted versions must publish their full source).
 <!-- ai-policy:end -->
+
+### Sync now
+
+Administrators can use **Sync now** in the archive header to fetch new items directly from Kidsnote. The existing pacing, 15-minute manual gap and upstream retry cooldown still apply. The configured automatic interval remains unchanged; its next time uses the backup completion time and existing jitter of up to 30 minutes, rather than a fixed time of day. The archive header displays the next scheduled time.

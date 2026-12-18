@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>키즈노트 보관함</title>
-  <link rel="stylesheet" href="./assets/viewer.css?v=1.0.19">
-  <script defer src="./assets/viewer.js?v=1.0.19"></script>
+  <link rel="stylesheet" href="./assets/viewer.css?v=1.0.20">
+  <script defer src="./assets/viewer.js?v=1.0.20"></script>
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -24,6 +24,7 @@
     <div class="masthead-toolbar">
       <div id="context-filters" class="context-filters" aria-label="보관함 필터"></div>
       <div class="masthead-actions">
+        <button type="button" id="backup-now" class="action-btn" aria-describedby="backup-status" hidden disabled>지금 동기화</button>
         <button type="button" id="open-files" class="action-btn" aria-haspopup="dialog" title="저장 위치 · 사용량 · 사진·영상 월별로 받기">
           <span aria-hidden="true">💾</span>
           <span>백업</span>
@@ -91,11 +92,8 @@
         </div>
 
         <div class="setting-group" id="backup-setting" hidden>
-          <span class="setting-label">동기화</span>
-          <div class="backup-now-row">
-            <button type="button" id="backup-now" class="action-btn">지금 동기화</button>
-          </div>
-          <p class="setting-hint">키즈노트와는 하루 한 번 자동으로 동기화돼요. 새 알림장·사진·영상을 바로 가져와야 할 때만 눌러 주세요.</p>
+          <span class="setting-label">키즈노트 서버 동기화</span>
+          <p class="setting-hint">보관함 위쪽의 ‘지금 동기화’로 키즈노트 서버의 새 내용을 가져올 수 있어요. 다음 자동 동기화 예정 시각은 보관함 위쪽에 표시됩니다.</p>
         </div>
       </div>
       <footer class="modal-footer">

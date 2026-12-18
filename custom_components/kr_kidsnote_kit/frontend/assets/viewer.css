@@ -213,7 +213,7 @@ summary:focus-visible, video:focus-visible { outline: 3px solid var(--brand); ou
 .action-btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); background: var(--wash); }
 .action-btn.is-busy { opacity: .8; }
 #open-files[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
-.backup-now-row { display: flex; }
+.action-btn[hidden] { display: none; }
 .files-note { padding: .5rem .7rem; border-radius: var(--radius-ctrl); background: var(--wash); color: var(--ink); }
 .gear-icon { font-size: 1.1rem; line-height: 1; }
 
